@@ -1,7 +1,7 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
-import { getBlockType, stripBlockMarker } from '../utils/blockUtils';
+import { getBlockType } from '../utils/blockUtils';
 
 function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
   const [enabled, setEnabled] = useState(false);
@@ -17,9 +17,18 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
     };
   }, []);
 
-  const renderBlock = (block) => {
+  const renderBlock = (block, isClone = false) => {
     const type = getBlockType(block);
-    const props = { text: block.text, isEditing: false };
+    // If it's a clone, truncate the text to first 50 characters
+    const displayText =
+      isClone && block.text.length > 50
+        ? block.text.substring(0, 50) + '...'
+        : block.text;
+
+    const props = {
+      text: displayText,
+      isEditing: false,
+    };
 
     switch (type) {
       case 'h1':
@@ -74,6 +83,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         left: 0,
                         right: 0,
                         bottom: 0,
+                        height: '32px',
                         cursor: 'grab',
                         opacity: 0,
                         zIndex: 2,
@@ -85,14 +95,13 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         {...provided.draggableProps}
                         style={{
                           ...provided.draggableProps.style,
-                          position: 'fixed',
-                          width: 'calc(50% - 40px)',
-                          zIndex: 1000,
                         }}
-                        className='block clone'
+                        className='dragging-clone'
                       >
                         <div className='drag-handle'>➡️</div>
-                        <div className='text-content'>{renderBlock(block)}</div>
+                        <div className='clone-text-content'>
+                          {renderBlock(block, true)}
+                        </div>
                       </div>
                     )}
                   </div>

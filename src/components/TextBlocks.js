@@ -2,18 +2,17 @@ import React, { useEffect, useRef } from 'react';
 
 const adjustHeight = (element) => {
   if (element) {
+    // Always maintain minimum height of 24px
+    const minHeight = 24;
+
     // Reset height to get proper scrollHeight
-    element.style.height = 'auto';
+    element.style.height = `${minHeight}px`;
 
-    // If empty, set height for one line
-    if (!element.value.trim()) {
-      element.style.height = '24px'; // One line height
-      return;
-    }
-
-    // Get exact height needed for content
+    // Only adjust if content exceeds minimum height
     const scrollHeight = element.scrollHeight;
-    element.style.height = scrollHeight + 'px';
+    if (scrollHeight > minHeight) {
+      element.style.height = `${scrollHeight}px`;
+    }
   }
 };
 
@@ -43,13 +42,9 @@ const TextareaBlock = ({
         });
       };
 
-      // Initial adjustment
       adjustHeight(textarea);
-
-      // Add resize listener
       window.addEventListener('resize', handleResize);
 
-      // Cleanup
       return () => {
         window.removeEventListener('resize', handleResize);
       };

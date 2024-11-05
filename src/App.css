@@ -109,6 +109,9 @@
 
 .target-editor {
   background-color: white;
+  height: calc(100vh - 125px); /* Subtract chat box height + margins */
+  margin-bottom: 80px; /* Add margin to prevent overlap with chat box */
+  overflow-y: auto;
 }
 
 .source-editor .drag-handle {
@@ -153,7 +156,6 @@
   border: none;
   resize: none !important;
   padding: 2px 0;
-  line-height: 1.5;
 }
 
 .text-blocks {
@@ -258,7 +260,7 @@
   background: transparent;
   font-family: inherit;
   font-size: inherit;
-  line-height: 24px;
+  line-height: 1.5;
   padding: 4px 0;
   outline: none;
   margin: 0;
@@ -344,13 +346,125 @@
   width: 100%;
 }
 
-.block:hover,
-.block.dragging,
-.block.clone {
-}
-
 .block.clone .block-content,
 .block.clone .editable-textarea {
   min-height: 24px;
   line-height: 24px;
+}
+
+/* Update chat box styles */
+.chat-box {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: calc(50% - 40px);
+  margin-right: 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-drop-area {
+  min-height: 30px;
+  border-radius: 10px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: flex-start;
+  background: #f9f9f9;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.322);
+  margin: 10px;
+  transition: background-color 0.2s ease;
+  z-index: 1000;
+}
+
+.chat-drop-area.dragging-over {
+  background: #e9ecef;
+  height: 30px;
+  border: 2px dashed #007bff;
+}
+
+.chat-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+  font-size: 16px;
+  outline: none;
+  background: transparent;
+  resize: none;
+  min-height: 24px;
+  height: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.5;
+}
+
+.chat-submit:hover {
+  background: #0056b3;
+}
+
+/* Add styles for AI icon */
+.chat-ai-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 0px;
+  margin-top: 8px;
+}
+
+.dropped-block-info {
+  background: #f0f0f0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 10px;
+  font-size: 14px;
+  color: #666;
+}
+
+.dragging-clone {
+  background-color: transparent;
+  height: 32px !important;
+  display: flex;
+  align-items: center;
+  position: fixed;
+  z-index: 1000;
+  width: 100%;
+}
+
+.clone-text-content {
+  padding-left: 60px;
+  display: flex;
+  align-items: center;
+  height: 32px !important;
+  line-height: 32px !important;
+  width:  100%;
+  overflow: hidden;
+}
+
+.clone-text-content .block-content {
+  width: 100%;
+  overflow: hidden;
+}
+
+.clone-text-content .editable-textarea {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  padding: 0 !important;
+  width: 100%;
+}
+
+
+.dragging-clone .drag-handle {
+  height: 32px;
+  display: flex;
+  align-items: center;
 }
