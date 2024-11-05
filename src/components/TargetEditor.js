@@ -48,15 +48,6 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
     }
   }, [blocks]);
 
-  const adjustHeight = (element) => {
-    if (element) {
-      element.style.height = '0px';
-      const scrollHeight = element.scrollHeight;
-      const isH1 = element.classList.contains('h1-style');
-      element.style.height = scrollHeight - (isH1 ? 1 : 0) + 'px';
-    }
-  };
-
   const handleAddBlock = (index, e) => {
     e?.stopPropagation();
     const newBlock = {
@@ -227,12 +218,6 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
     }
   };
 
-  useEffect(() => {
-    if (editingId && textareaRef.current) {
-      adjustHeight(textareaRef.current);
-    }
-  }, [editingId]);
-
   const renderBlock = (block, isEditing, index) => {
     const type = getBlockType(block);
     const props = {
@@ -240,7 +225,6 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
       isEditing,
       onChange: (e) => {
         onTextChange(block.id, e.target.value);
-        adjustHeight(e.target);
       },
       onKeyDown: (e) => handleKeyDown(e, block, index),
       onBlur: () => setEditingId(null),

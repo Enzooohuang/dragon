@@ -1,121 +1,107 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+
+const adjustHeight = (element) => {
+  if (element) {
+    // Reset height to get proper scrollHeight
+    element.style.height = 'auto';
+
+    // If empty, set height for one line
+    if (!element.value.trim()) {
+      element.style.height = '24px'; // One line height
+      return;
+    }
+
+    // Get exact height needed for content
+    const scrollHeight = element.scrollHeight;
+    element.style.height = scrollHeight + 'px';
+  }
+};
 
 const BlockWrapper = ({ children }) => (
   <div className='block-content'>{children}</div>
 );
 
-export const H1Block = ({
+const TextareaBlock = ({
   text,
-  isEditing,
+  className,
   onChange,
   onKeyDown,
   textareaRef,
+  isEditing,
   ...props
 }) => {
-  if (isEditing) {
-    return (
-      <BlockWrapper>
-        <textarea
-          {...props}
-          ref={textareaRef}
-          className='editable-textarea h1-style'
-          value={text}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-        />
-      </BlockWrapper>
-    );
-  }
+  const localRef = useRef(null);
+  const ref = textareaRef || localRef;
+
+  // Adjust height on mount and window resize
+  useEffect(() => {
+    const textarea = ref.current;
+    if (textarea) {
+      const handleResize = () => {
+        requestAnimationFrame(() => {
+          adjustHeight(textarea);
+        });
+      };
+
+      // Initial adjustment
+      adjustHeight(textarea);
+
+      // Add resize listener
+      window.addEventListener('resize', handleResize);
+
+      // Cleanup
+      return () => {
+        window.removeEventListener('resize', handleResize);
+      };
+    }
+  }, [ref]);
+
+  // Adjust height when text changes
+  useEffect(() => {
+    const textarea = ref.current;
+    if (textarea) {
+      adjustHeight(textarea);
+    }
+  }, [text, ref]);
+
   return (
     <BlockWrapper>
-      <h1>{text}</h1>
+      <textarea
+        {...props}
+        ref={ref}
+        className={`editable-textarea ${className || ''}`}
+        value={text}
+        onChange={(e) => {
+          onChange?.(e);
+          adjustHeight(e.target);
+        }}
+        onKeyDown={onKeyDown}
+        readOnly={!isEditing}
+        rows={1}
+      />
     </BlockWrapper>
   );
 };
 
-export const H2Block = ({
-  text,
-  isEditing,
-  onChange,
-  onKeyDown,
-  textareaRef,
-  ...props
-}) => {
-  if (isEditing) {
-    return (
-      <BlockWrapper>
-        <textarea
-          {...props}
-          ref={textareaRef}
-          className='editable-textarea h2-style'
-          value={text}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-        />
-      </BlockWrapper>
-    );
-  }
-  return (
-    <BlockWrapper>
-      <h2>{text}</h2>
-    </BlockWrapper>
-  );
-};
+export const H1Block = (props) => (
+  <TextareaBlock
+    {...props}
+    className='h1-style'
+  />
+);
 
-export const H3Block = ({
-  text,
-  isEditing,
-  onChange,
-  onKeyDown,
-  textareaRef,
-  ...props
-}) => {
-  if (isEditing) {
-    return (
-      <BlockWrapper>
-        <textarea
-          {...props}
-          ref={textareaRef}
-          className='editable-textarea h3-style'
-          value={text}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-        />
-      </BlockWrapper>
-    );
-  }
-  return (
-    <BlockWrapper>
-      <h3>{text}</h3>
-    </BlockWrapper>
-  );
-};
+export const H2Block = (props) => (
+  <TextareaBlock
+    {...props}
+    className='h2-style'
+  />
+);
 
-export const ParagraphBlock = ({
-  text,
-  isEditing,
-  onChange,
-  onKeyDown,
-  textareaRef,
-  ...props
-}) => {
-  if (isEditing) {
-    return (
-      <BlockWrapper>
-        <textarea
-          {...props}
-          ref={textareaRef}
-          className='editable-textarea'
-          value={text}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-        />
-      </BlockWrapper>
-    );
-  }
-  return (
-    <BlockWrapper>
-      <p>{text}</p>
-    </BlockWrapper>
-  );
-};
+export const H3Block = (props) => (
+  <TextareaBlock
+    {...props}
+    className='h3-style'
+  />
+);
+
+export const ParagraphBlock = (props) => <TextareaBlock {...props} />;
