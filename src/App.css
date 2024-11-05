@@ -1,38 +1,348 @@
 .App {
-  text-align: center;
+  display: flex;
+  height: 100vh;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+.split-screen {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: white;
+  position: relative;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
+.editor {
+  border-right: none;
 }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+.preview {
+  background-color: white;
+}
+
+.text-blocks {
   display: flex;
   flex-direction: column;
+  margin-bottom: 0;
+  padding: 4px 0;
+}
+
+.block {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0px;
+  position: relative;
+  min-height: 24px;
+}
+
+.block:hover {
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.drag-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 8px 4px;
+  display: flex;
+  align-items: center;
+  opacity: 0.3;
+  cursor: grab;
+  transition: opacity 0.2s ease;
+  width: 24px;
+  justify-content: center;
+}
+
+.block:hover .drag-handle {
+  opacity: 0.3;
+}
+
+.block:hover .drag-handle:hover {
+  opacity: 1;
+}
+
+.block.clone {
+  background-color: #ffffff;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  border: 1px solid #eee;
+}
+
+.target-editor .text-blocks.dragging-over {
+  background-color: white;
+}
+
+.add-block {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.add-block:hover {
+  background-color: #0056b3;
+}
+
+.preview-content {
+  padding: 20px;
+}
+
+.preview-content p {
+  margin-bottom: 1em;
+}
+
+.block.dragging {
+  background-color: #f8f9fa;
+  opacity: 0.8;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.text-blocks.dragging-over {
+  background-color: rgba(0, 123, 255, 0.1);
+  border: 2px dashed #007bff;
+}
+
+.target-editor {
+  background-color: white;
+}
+
+.source-editor .drag-handle {
+  color: #0056b3;
+}
+
+.target-editor .dragging-over {
+  border: none;
+}
+
+.block .drag-handle {
+  padding: 10px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
 }
 
-.App-link {
-  color: #61dafb;
+.source-editor .block {
+  display: flex;
+  gap: 10px;
+  border: none;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.source-editor .block.clone {
+  background-color: #ffffff;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  border: 2px solid #007bff;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.source-editor .drag-handle {
+  padding: 5px;
+  display: flex;
+  align-items: center;
+}
+
+.source-editor textarea {
+  flex: 1;
+  border: none;
+  resize: vertical;
+  min-height: 50px;
+  padding: 5px;
+}
+
+.text-blocks {
+  margin-bottom: 20px;
+}
+
+.source-editor .block.clone .drag-handle {
+  cursor: grabbing;
+}
+
+.source-editor .block:active .drag-handle,
+.source-editor .block.clone .drag-handle {
+  cursor: grabbing;
+}
+
+.source-editor .text-blocks {
+  background-color: transparent !important;
+}
+
+.source-editor .block:active {
+  transform: none !important;
+}
+
+.draggable-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+}
+
+.text-content {
+  flex: 1;
+  font-family: Arial, sans-serif;
+  line-height: 24px;
+  padding-left: 60px;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.text-content > div {
+  width: 100%;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.text-content h1 {
+  font-size: 24px;
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+}
+
+.text-content h2 {
+  font-size: 20px;
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+}
+
+.text-content h3 {
+  font-size: 18px;
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+}
+
+.block .drag-handle {
+  padding: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.block.clone {
+  background-color: #ffffff;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  /* border: 2px solid #007bff; */
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.source-editor::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #e0e0e0;
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Add these styles */
+.editable-textarea {
+  width: 100%;
+  border: none;
+  resize: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 24px;
+  padding: 0;
+  outline: none;
+  margin: 0;
+  display: block;
+  min-height: 24px;
+  height: 24px;
+  overflow: hidden;
+}
+
+/* Add these styles */
+.block-controls {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  gap: 0;
+  height: 24px;
+}
+
+.block:hover .block-controls {
+  opacity: 1;
+}
+
+.add-block-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  opacity: 0.3;
+  font-size: 18px;
+  padding: 4px 8px;
+  margin: 0;
+  line-height: 1;
+  height: 24px;
+}
+
+.add-block-inline:hover {
+  opacity: 1;
+}
+
+/* Update text-content padding to accommodate both buttons */
+.text-content {
+  padding-left: 60px;
+}
+
+/* Add these styles */
+.editable-textarea.h1-style {
+  font-size: 24px;
+  font-weight: bold;
+  height: 24px;
+  min-height: 24px;
+}
+
+.editable-textarea.h2-style {
+  font-size: 20px;
+  font-weight: bold;
+  height: 24px;
+  min-height: 24px;
+}
+
+.editable-textarea.h3-style {
+  font-size: 18px;
+  font-weight: bold;
+  height: 24px;
+  min-height: 24px;
+}
+
+.block-content {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.text-content h1,
+.text-content h2,
+.text-content h3,
+.text-content p {
+  margin: 0;
+  padding: 0;
+  min-height: 24px;
+  line-height: 24px;
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
