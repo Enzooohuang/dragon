@@ -1,11 +1,7 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState, useRef } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
-import {
-  getBlockType,
-  stripBlockMarker,
-  addBlockMarker,
-} from '../utils/blockUtils';
+import { getBlockType, createBlock } from '../utils/blockUtils';
 
 function TargetEditor({ blocks, onTextChange, onAddBlock }) {
   const [enabled, setEnabled] = useState(false);
@@ -99,37 +95,72 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
       const text = block.text;
 
       if (text.trim() === '') {
-        const newBlock = { id: `new-${Date.now()}`, text: '' };
+        const newBlock = createBlock('', block.type);
         const newBlocks = [...blocks];
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks);
-        setEditingId(newBlock.id);
+        setTimeout(() => {
+          setEditingId(newBlock.id);
+          setTimeout(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.selectionStart = 0;
+              textareaRef.current.selectionEnd = 0;
+            }
+          }, 0);
+        }, 0);
         return;
       }
 
       if (cursorPosition === 0) {
-        const newBlock = { id: `new-${Date.now()}`, text: '' };
+        const newBlock = createBlock('', block.type);
         const newBlocks = [...blocks];
         newBlocks.splice(index, 0, newBlock);
         onAddBlock(newBlocks);
         setTimeout(() => {
-          if (textareaRef.current) {
-            textareaRef.current.selectionStart = 0;
-            textareaRef.current.selectionEnd = 0;
-          }
+          setEditingId(newBlock.id);
+          setTimeout(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.selectionStart = 0;
+              textareaRef.current.selectionEnd = 0;
+            }
+          }, 0);
         }, 0);
       } else if (cursorPosition === text.length) {
-        handleAddBlock(index);
+        const newBlock = createBlock('', block.type);
+        const newBlocks = [...blocks];
+        newBlocks.splice(index + 1, 0, newBlock);
+        onAddBlock(newBlocks);
+        setTimeout(() => {
+          setEditingId(newBlock.id);
+          setTimeout(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.selectionStart = 0;
+              textareaRef.current.selectionEnd = 0;
+            }
+          }, 0);
+        }, 0);
       } else {
         const beforeText = text.substring(0, cursorPosition);
         const afterText = text.substring(cursorPosition);
 
-        const newBlock = { id: `new-${Date.now()}`, text: afterText };
+        const newBlock = createBlock(afterText, block.type);
         const newBlocks = [...blocks];
         newBlocks[index] = { ...block, text: beforeText };
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks);
-        setTimeout(() => setEditingId(newBlock.id), 0);
+        setTimeout(() => {
+          setEditingId(newBlock.id);
+          setTimeout(() => {
+            if (textareaRef.current) {
+              textareaRef.current.focus();
+              textareaRef.current.selectionStart = 0;
+              textareaRef.current.selectionEnd = 0;
+            }
+          }, 0);
+        }, 0);
       }
     } else if (e.key === 'Backspace') {
       const cursorPosition = e.target.selectionStart;
@@ -152,6 +183,7 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
           setTimeout(() => {
             if (textareaRef.current) {
               const endPosition = previousBlock.text.length;
+              textareaRef.current.focus();
               textareaRef.current.selectionStart = endPosition;
               textareaRef.current.selectionEnd = endPosition;
             }
@@ -177,11 +209,7 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
       const textarea = e.target;
       const cursorPosition = textarea.selectionStart;
 
-      const isAtTop = textarea.scrollTop === 0;
-      const isAtBottom =
-        textarea.scrollTop + textarea.clientHeight >= textarea.scrollHeight;
-
-      if (e.key === 'ArrowUp' && isAtTop && cursorPosition === 0) {
+      if (e.key === 'ArrowUp' && cursorPosition === 0) {
         if (index > 0) {
           e.preventDefault();
           const targetBlock = blocks[index - 1];
@@ -189,16 +217,15 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
 
           setTimeout(() => {
             if (textareaRef.current) {
+              textareaRef.current.focus();
               const targetPosition = targetBlock.text.length;
               textareaRef.current.selectionStart = targetPosition;
               textareaRef.current.selectionEnd = targetPosition;
-              textareaRef.current.focus();
             }
           }, 0);
         }
       } else if (
         e.key === 'ArrowDown' &&
-        isAtBottom &&
         cursorPosition === textarea.value.length
       ) {
         if (index < blocks.length - 1) {
@@ -208,9 +235,9 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
 
           setTimeout(() => {
             if (textareaRef.current) {
+              textareaRef.current.focus();
               textareaRef.current.selectionStart = 0;
               textareaRef.current.selectionEnd = 0;
-              textareaRef.current.focus();
             }
           }, 0);
         }
