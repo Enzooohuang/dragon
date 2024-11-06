@@ -46,7 +46,6 @@
   position: absolute;
   left: 0;
   top: 0;
-  padding: 8px 4px;
   display: flex;
   align-items: center;
   opacity: 0.3;
@@ -54,6 +53,8 @@
   transition: opacity 0.2s ease;
   width: 24px;
   justify-content: center;
+  font-size: 20px;
+  transform: translateX(15px) translateY(5px);
 }
 
 .block:hover .drag-handle {
@@ -109,24 +110,13 @@
 
 .target-editor {
   background-color: white;
-  height: calc(100vh - 200px); /* Subtract chat box height + margins */
+  height: calc(100vh - 160px); /* Subtract chat box height + margins */
   margin-bottom: 80px; /* Add margin to prevent overlap with chat box */
   overflow-y: auto;
 }
 
-.source-editor .drag-handle {
-  color: #0056b3;
-}
-
 .target-editor .dragging-over {
   border: none;
-}
-
-.block .drag-handle {
-  padding: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .source-editor .block {
@@ -146,7 +136,6 @@
 }
 
 .source-editor .drag-handle {
-  padding: 5px;
   display: flex;
   align-items: center;
 }
@@ -192,7 +181,7 @@
   flex: 1;
   font-family: Arial, sans-serif;
   line-height: 1.5;
-  padding-left: 60px;
+  padding-left: 40px;
   display: flex;
   height: auto;
   min-height: unset;
@@ -228,7 +217,6 @@
 }
 
 .block .drag-handle {
-  padding: 8px;
   display: flex;
   align-items: center;
 }
@@ -272,13 +260,11 @@
 /* Add these styles */
 .block-controls {
   position: absolute;
-  left: 8px;
-  top: 0;
-  display: inline-flex;
   align-items: center;
+  flex-direction: column;
   opacity: 0;
+  width: 60px;
   transition: opacity 0.2s ease;
-  gap: 0;
   height: 24px;
 }
 
@@ -287,7 +273,6 @@
 }
 
 .add-block-inline {
-  display: flex;
   align-items: center;
   justify-content: center;
   background: none;
@@ -295,20 +280,15 @@
   cursor: pointer;
   color: #666;
   opacity: 0.3;
-  font-size: 18px;
+  font-size: 24px;
   padding: 4px 8px;
-  margin: 0;
   line-height: 1;
   height: 24px;
+  transform: translateX(-5px) translateY(2.5px);
 }
 
 .add-block-inline:hover {
   opacity: 1;
-}
-
-/* Update text-content padding to accommodate both buttons */
-.text-content {
-  padding-left: 60px;
 }
 
 /* Add these styles */

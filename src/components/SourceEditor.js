@@ -69,7 +69,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                   <div style={{ position: 'relative' }}>
                     {/* Static original block */}
                     <div className='block'>
-                      <div className='drag-handle'>➡️</div>
+                      <div className='drag-handle'>⋮⋮</div>
                       <div className='text-content'>{renderBlock(block)}</div>
                     </div>
                     {/* Hidden draggable element */}
@@ -84,6 +84,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         right: 0,
                         bottom: 0,
                         height: '32px',
+                        width: '32px',
                         cursor: 'grab',
                         opacity: 0,
                         zIndex: 2,
@@ -98,7 +99,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         }}
                         className='dragging-clone'
                       >
-                        <div className='drag-handle'>➡️</div>
+                        <div className='drag-handle'>⋮⋮</div>
                         <div className='clone-text-content'>
                           {renderBlock(block, true)}
                         </div>
