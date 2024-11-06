@@ -21,8 +21,8 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
     const type = getBlockType(block);
     // If it's a clone, truncate the text to first 50 characters
     const displayText =
-      isClone && block.text.length > 50
-        ? block.text.substring(0, 50) + '...'
+      isClone && block.text.length > 30
+        ? block.text.substring(0, 30) + '...'
         : block.text;
 
     const props = {

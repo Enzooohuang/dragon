@@ -2,10 +2,28 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Droppable } from 'react-beautiful-dnd';
 import AIicon from '../assets/aiicon.svg';
 
-function ChatBox({ droppedBlockIndex }) {
+function ChatBox({ droppedBlocks, onRemoveBlock }) {
   const [message, setMessage] = useState('');
   const [enabled, setEnabled] = useState(false);
   const textareaRef = useRef(null);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      const handleResize = () => {
+        requestAnimationFrame(() => {
+          adjustHeight(textarea);
+        });
+      };
+
+      adjustHeight(textarea);
+      window.addEventListener('resize', handleResize);
+
+      return () => {
+        window.removeEventListener('resize', handleResize);
+      };
+    }
+  }, [textareaRef]);
 
   useEffect(() => {
     const animation = requestAnimationFrame(() => {
@@ -18,19 +36,24 @@ function ChatBox({ droppedBlockIndex }) {
     };
   }, []);
 
-  // Adjust textarea height as content changes
+  // Adjust height only when text exceeds one line
   const adjustHeight = (element) => {
     if (element) {
-      element.style.height = 'auto';
-      element.style.height = element.scrollHeight + 'px';
+      element.style.height = '24px'; // Reset to one line
+      // Only adjust if content exceeds one line
+      const scrollHeight = element.scrollHeight - 16;
+      if (scrollHeight > 24) {
+        element.style.height = `${scrollHeight}px`;
+      }
     }
   };
 
   useEffect(() => {
+    console.log('droppedBlocks', droppedBlocks);
     if (textareaRef.current) {
       adjustHeight(textareaRef.current);
     }
-  }, [message]);
+  }, [message, droppedBlocks]);
 
   if (!enabled) {
     return null;
@@ -38,9 +61,22 @@ function ChatBox({ droppedBlockIndex }) {
 
   return (
     <div className='chat-box'>
-      {droppedBlockIndex !== null && (
-        <div className='dropped-block-info'>
-          Block {droppedBlockIndex + 1} selected
+      {droppedBlocks.length > 0 && (
+        <div className='dropped-blocks-container'>
+          {droppedBlocks.map((block, index) => (
+            <div
+              key={block.id}
+              className='dropped-block'
+            >
+              Block {block.id}
+              <button
+                className='remove-block'
+                onClick={() => onRemoveBlock(block.id)}
+              >
+                ×
+              </button>
+            </div>
+          ))}
         </div>
       )}
       <Droppable

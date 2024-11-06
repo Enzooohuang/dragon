@@ -245,6 +245,40 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
     }
   };
 
+  // Add this function to handle focus without scrolling
+  const handleFocus = (e) => {
+    const textarea = e.target;
+    const textareaRect = textarea.getBoundingClientRect();
+    const targetEditor = document.querySelector('.target-editor');
+
+    // Get the editor's viewport height and scroll position
+    const editorHeight = targetEditor.clientHeight;
+    const currentScrollTop = targetEditor.scrollTop;
+
+    // Calculate the textarea's position relative to the editor
+    const relativeTop =
+      textareaRect.top - targetEditor.getBoundingClientRect().top;
+    const textareaHeight = textareaRect.height;
+
+    // Calculate the ideal scroll position
+    const idealScrollTop =
+      currentScrollTop + relativeTop - editorHeight / 2 + textareaHeight / 2;
+
+    // Only scroll if the textarea is not already in view
+    const isInView =
+      relativeTop >= 0 && relativeTop + textareaHeight <= editorHeight;
+
+    if (!isInView) {
+      targetEditor.scrollTo({
+        top: idealScrollTop,
+        behavior: 'smooth',
+      });
+    }
+
+    // Focus the textarea
+    textarea.focus();
+  };
+
   const renderBlock = (block, isEditing, index) => {
     const type = getBlockType(block);
     const props = {
@@ -255,6 +289,7 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
       },
       onKeyDown: (e) => handleKeyDown(e, block, index),
       onBlur: () => setEditingId(null),
+      onFocus: handleFocus, // Add onFocus handler
       autoFocus: true,
       textareaRef: isEditing ? textareaRef : null,
     };

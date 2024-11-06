@@ -11,10 +11,9 @@ function App() {
   const [leftBlocks, setLeftBlocks] = useState([]);
   const [rightBlocks, setRightBlocks] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
-  const [droppedBlockIndex, setDroppedBlockIndex] = useState(null);
+  const [droppedBlocks, setDroppedBlocks] = useState([]);
 
   useEffect(() => {
-    // Parse the text into blocks when component mounts
     const initialBlocks = parseTextIntoBlocks(rawText);
     setLeftBlocks(initialBlocks);
   }, []);
@@ -28,28 +27,21 @@ function App() {
     const { source, destination } = result;
 
     if (!destination) {
-      setDroppedBlockIndex(null);
       return;
     }
 
-    // Get cursor position and chat box position
-    const cursorY = window.event?.clientY || 0;
-    const chatBox = document.querySelector('.chat-drop-area');
-    const chatBoxRect = chatBox?.getBoundingClientRect();
-    const isCursorOverChat =
-      chatBoxRect &&
-      cursorY >= chatBoxRect.top &&
-      cursorY <= chatBoxRect.bottom;
-
-    // If dragging from left editor
     if (source.droppableId === 'left') {
-      // Handle chat drop if cursor is over chat box
-      if (isCursorOverChat) {
-        setDroppedBlockIndex(source.index);
+      if (destination.droppableId === 'chat') {
+        const sourceBlock = leftBlocks[source.index];
+        const isDuplicate = droppedBlocks.some(
+          (block) => block.id === sourceBlock.id
+        );
+        if (!isDuplicate) {
+          setDroppedBlocks([...droppedBlocks, sourceBlock]);
+        }
         return;
       }
 
-      // Otherwise handle drop in right editor
       if (destination.droppableId === 'right') {
         const sourceBlock = leftBlocks[source.index];
         const newBlock = {
@@ -63,7 +55,6 @@ function App() {
       }
     }
 
-    // Handle reordering in right editor
     if (source.droppableId === 'right' && destination.droppableId === 'right') {
       const newBlocks = Array.from(rightBlocks);
       const [removed] = newBlocks.splice(source.index, 1);
@@ -88,6 +79,10 @@ function App() {
     setRightBlocks(newBlocks);
   };
 
+  const handleRemoveBlock = (blockId) => {
+    setDroppedBlocks(droppedBlocks.filter((block) => block.id !== blockId));
+  };
+
   return (
     <div className='App'>
       <DragDropContext
@@ -105,7 +100,10 @@ function App() {
           onTextChange={(id, text) => handleTextChange(id, text, 'right')}
           onAddBlock={addNewBlock}
         />
-        <ChatBox droppedBlockIndex={droppedBlockIndex} />
+        <ChatBox
+          droppedBlocks={droppedBlocks}
+          onRemoveBlock={handleRemoveBlock}
+        />
       </DragDropContext>
     </div>
   );
