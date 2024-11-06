@@ -27,6 +27,7 @@ const TextareaBlock = ({
   onKeyDown,
   textareaRef,
   isEditing,
+  status,
   ...props
 }) => {
   const localRef = useRef(null);
@@ -64,7 +65,9 @@ const TextareaBlock = ({
       <textarea
         {...props}
         ref={ref}
-        className={`editable-textarea ${className || ''}`}
+        className={`editable-textarea ${className || ''} ${
+          status === 'pending' ? 'pending' : ''
+        }`}
         value={text}
         onChange={(e) => {
           onChange?.(e);

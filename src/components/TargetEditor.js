@@ -48,25 +48,15 @@ function TargetEditor({
         setCurrentHistoryIndex(newHistory.length - 1);
       }
     }
-  }, [blocks]);
-
-  useEffect(() => {
-    if (blocks.length > 0 && !editingId) {
-      const initialBlockId = blocks[0].id;
-      setEditingId(initialBlockId);
-    }
-  }, [blocks]);
-
-  useEffect(() => {
-    const currentBlock = blocks.find((block) => block.id === editingId);
-    onEditBlock(currentBlock || null);
-  }, [editingId, blocks, onEditBlock]);
+  }, [blocks, currentHistoryIndex, editingId, history]);
 
   useEffect(() => {
     if (!editingBlock) {
       setEditingId(null);
+    } else if (editingBlock && editingId !== editingBlock.id) {
+      handleBlockClick(editingBlock.id);
     }
-  }, [editingBlock]);
+  }, [editingBlock, editingId]);
 
   const handleAddBlock = (index, e) => {
     e?.stopPropagation();
@@ -77,7 +67,7 @@ function TargetEditor({
     const newBlocks = [...blocks];
     newBlocks.splice(index + 1, 0, newBlock);
     onAddBlock(newBlocks);
-    setTimeout(() => setEditingId(newBlock.id), 0);
+    setTimeout(() => handleBlockClick(newBlock.id), 0);
   };
 
   const handleUndo = () => {
@@ -124,7 +114,7 @@ function TargetEditor({
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks);
         setTimeout(() => {
-          setEditingId(newBlock.id);
+          handleBlockClick(newBlock.id);
           setTimeout(() => {
             if (textareaRef.current) {
               textareaRef.current.focus();
@@ -142,7 +132,6 @@ function TargetEditor({
         newBlocks.splice(index, 0, newBlock);
         onAddBlock(newBlocks);
         setTimeout(() => {
-          setEditingId(newBlock.id);
           setTimeout(() => {
             if (textareaRef.current) {
               textareaRef.current.focus();
@@ -157,7 +146,7 @@ function TargetEditor({
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks);
         setTimeout(() => {
-          setEditingId(newBlock.id);
+          handleBlockClick(newBlock.id);
           setTimeout(() => {
             if (textareaRef.current) {
               textareaRef.current.focus();
@@ -176,7 +165,7 @@ function TargetEditor({
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks);
         setTimeout(() => {
-          setEditingId(newBlock.id);
+          handleBlockClick(newBlock.id);
           setTimeout(() => {
             if (textareaRef.current) {
               textareaRef.current.focus();
@@ -184,50 +173,66 @@ function TargetEditor({
               textareaRef.current.selectionEnd = 0;
             }
           }, 0);
-        }, 0);
+        }, 3);
       }
     } else if (e.key === 'Backspace') {
       const cursorPosition = e.target.selectionStart;
       const selectionEnd = e.target.selectionEnd;
 
-      if (
-        cursorPosition === selectionEnd &&
-        cursorPosition === 0 &&
-        index > 0
-      ) {
+      if (cursorPosition === selectionEnd && cursorPosition === 0) {
         e.preventDefault();
         const newBlocks = [...blocks];
-        const previousBlock = newBlocks[index - 1];
-        const currentBlock = newBlocks[index];
 
-        if (currentBlock.text.trim() === '') {
-          newBlocks.splice(index, 1);
-          onAddBlock(newBlocks);
-          setEditingId(previousBlock.id);
-          setTimeout(() => {
-            if (textareaRef.current) {
-              const endPosition = previousBlock.text.length;
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = endPosition;
-              textareaRef.current.selectionEnd = endPosition;
-            }
-          }, 0);
-          return;
+        if (block.text.trim() === '') {
+          if (index < blocks.length - 1) {
+            const nextBlock = blocks[index + 1];
+            newBlocks.splice(index, 1);
+            onAddBlock(newBlocks);
+            handleBlockClick(nextBlock.id);
+            setTimeout(() => {
+              if (textareaRef.current) {
+                textareaRef.current.focus();
+                textareaRef.current.selectionStart = 0;
+                textareaRef.current.selectionEnd = 0;
+              }
+            }, 0);
+            return;
+          }
         }
 
-        const newText = previousBlock.text + currentBlock.text;
-        newBlocks[index - 1] = { ...previousBlock, text: newText };
-        newBlocks.splice(index, 1);
-        onAddBlock(newBlocks);
-        setEditingId(previousBlock.id);
+        if (index > 0) {
+          const previousBlock = newBlocks[index - 1];
+          const currentBlock = newBlocks[index];
 
-        setTimeout(() => {
-          if (textareaRef.current) {
-            const cursorPos = previousBlock.text.length;
-            textareaRef.current.selectionStart = cursorPos;
-            textareaRef.current.selectionEnd = cursorPos;
+          if (currentBlock.text.trim() === '') {
+            newBlocks.splice(index, 1);
+            onAddBlock(newBlocks);
+            handleBlockClick(previousBlock.id);
+            setTimeout(() => {
+              if (textareaRef.current) {
+                const endPosition = previousBlock.text.length;
+                textareaRef.current.focus();
+                textareaRef.current.selectionStart = endPosition;
+                textareaRef.current.selectionEnd = endPosition;
+              }
+            }, 0);
+            return;
           }
-        }, 0);
+
+          const newText = previousBlock.text + currentBlock.text;
+          newBlocks[index - 1] = { ...previousBlock, text: newText };
+          newBlocks.splice(index, 1);
+          onAddBlock(newBlocks);
+          handleBlockClick(previousBlock.id);
+
+          setTimeout(() => {
+            if (textareaRef.current) {
+              const cursorPos = previousBlock.text.length;
+              textareaRef.current.selectionStart = cursorPos;
+              textareaRef.current.selectionEnd = cursorPos;
+            }
+          }, 0);
+        }
       }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const textarea = e.target;
@@ -237,7 +242,7 @@ function TargetEditor({
         if (index > 0) {
           e.preventDefault();
           const targetBlock = blocks[index - 1];
-          setEditingId(targetBlock.id);
+          handleBlockClick(targetBlock.id);
 
           setTimeout(() => {
             if (textareaRef.current) {
@@ -255,7 +260,7 @@ function TargetEditor({
         if (index < blocks.length - 1) {
           e.preventDefault();
           const targetBlock = blocks[index + 1];
-          setEditingId(targetBlock.id);
+          handleBlockClick(targetBlock.id);
 
           setTimeout(() => {
             if (textareaRef.current) {
@@ -306,6 +311,7 @@ function TargetEditor({
   const handleBlockClick = (blockId) => {
     if (blockId !== editingId) {
       setEditingId(blockId);
+      onEditBlock(blocks.find((block) => block.id === blockId));
     }
   };
 
@@ -321,6 +327,7 @@ function TargetEditor({
       onFocus: handleFocus,
       autoFocus: true,
       textareaRef: isEditing ? textareaRef : null,
+      status: block.status,
     };
 
     switch (type) {

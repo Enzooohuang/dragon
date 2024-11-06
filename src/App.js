@@ -3,6 +3,7 @@ import { DragDropContext } from 'react-beautiful-dnd';
 import SourceEditor from './components/SourceEditor';
 import TargetEditor from './components/TargetEditor';
 import { parseTextIntoBlocks } from './utils/textParser';
+import { createBlock } from './utils/blockUtils';
 import rawText from './example';
 import './App.css';
 import ChatBox from './components/ChatBox';
@@ -46,10 +47,7 @@ function App() {
 
       if (destination.droppableId === 'right') {
         const sourceBlock = leftBlocks[source.index];
-        const newBlock = {
-          ...sourceBlock,
-          id: `${sourceBlock.id}-${Date.now()}`,
-        };
+        const newBlock = createBlock(sourceBlock.text, sourceBlock.type);
 
         const newRightBlocks = Array.from(rightBlocks);
         newRightBlocks.splice(destination.index, 0, newBlock);
@@ -77,7 +75,6 @@ function App() {
   };
 
   const addNewBlock = (newBlocks) => {
-    console.log('newBlocks', newBlocks);
     setRightBlocks(newBlocks);
   };
 
@@ -87,6 +84,80 @@ function App() {
 
   const handleClearEditingBlock = () => {
     setEditingBlock(null);
+  };
+
+  const handleUpdateBlocks = (
+    editingId,
+    updatedBlocks,
+    originalBlock,
+    action
+  ) => {
+    console.log(rightBlocks);
+    if (action === 'accept') {
+      setRightBlocks((prevBlocks) => {
+        const newBlocks = prevBlocks.map((block) =>
+          block.status === 'pending' ? { ...block, status: 'accepted' } : block
+        );
+        return newBlocks;
+      });
+      return;
+    }
+
+    if (action === 'reject') {
+      if (originalBlock) {
+        setRightBlocks((prevBlocks) => {
+          const editingIndex = prevBlocks.findIndex(
+            (block) => block.id === originalBlock.id
+          );
+          if (editingIndex !== -1) {
+            const blockToRestore = originalBlock;
+            const newBlocks = [
+              ...prevBlocks.slice(0, editingIndex),
+              blockToRestore,
+              ...prevBlocks
+                .slice(editingIndex + 1)
+                .filter((block) => block.status !== 'pending'),
+            ];
+            // Set editing block in the next tick
+            setTimeout(() => setEditingBlock(blockToRestore), 0);
+            return newBlocks;
+          }
+          return prevBlocks;
+        });
+      } else {
+        setRightBlocks((prevBlocks) =>
+          prevBlocks.filter((block) => block.status !== 'pending')
+        );
+      }
+      return;
+    }
+
+    // Handle normal block updates
+    if (editingId) {
+      setRightBlocks((prevBlocks) => {
+        const editingIndex = prevBlocks.findIndex(
+          (block) => block.id === editingId
+        );
+        if (editingIndex !== -1) {
+          const newBlocks = [...prevBlocks];
+          newBlocks[editingIndex] = updatedBlocks[0];
+          newBlocks.splice(editingIndex + 1, 0, ...updatedBlocks.slice(1));
+          // Set editing block in the next tick
+          const lastBlock = updatedBlocks[updatedBlocks.length - 1];
+          setTimeout(() => setEditingBlock(lastBlock), 0);
+          return newBlocks;
+        }
+        return prevBlocks;
+      });
+    } else {
+      setRightBlocks((prevBlocks) => {
+        const newBlocks = [...prevBlocks, ...updatedBlocks];
+        // Set editing block in the next tick
+        const lastBlock = updatedBlocks[updatedBlocks.length - 1];
+        setTimeout(() => setEditingBlock(lastBlock), 0);
+        return newBlocks;
+      });
+    }
   };
 
   return (
@@ -114,6 +185,8 @@ function App() {
           onRemoveBlock={handleRemoveBlock}
           editingBlock={editingBlock}
           onClearEditingBlock={handleClearEditingBlock}
+          onUpdateBlocks={handleUpdateBlocks}
+          rightBlocks={rightBlocks}
         />
       </DragDropContext>
     </div>

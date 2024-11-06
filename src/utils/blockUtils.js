@@ -1,3 +1,5 @@
+let blockCounter = 0;
+
 export const getBlockType = (block) => {
   if (block.type) return block.type;
 
@@ -22,8 +24,9 @@ export const getBlockType = (block) => {
 };
 
 export const createBlock = (text = '', type = 'paragraph') => {
+  blockCounter++;
   return {
-    id: `block-${Date.now()}`,
+    id: `block-${Date.now()}-${blockCounter}`,
     text,
     type,
   };

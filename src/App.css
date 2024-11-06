@@ -252,7 +252,7 @@
   align-items: center;
   flex-direction: column;
   opacity: 0;
-  width: 60px;
+  width: 32px;
   transition: opacity 0.2s ease;
   height: 24px;
 }
@@ -506,4 +506,58 @@
 /* Keep block controls visible when editing */
 .block.editing .block-controls {
   opacity: 1;
+}
+
+.floating-controls {
+  position: fixed;
+  bottom: 100px; /* Position above chat box */
+  right: 30px;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  z-index: 1000;
+}
+
+.control-button {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.accept-button {
+  background-color: #28a745;
+  color: white;
+}
+
+.accept-button:hover {
+  background-color: #218838;
+}
+
+.reject-button {
+  background-color: #dc3545;
+  color: white;
+}
+
+.reject-button:hover {
+  background-color: #c82333;
+}
+
+/* Add styles for pending blocks */
+.block[data-status="pending"] .editable-textarea {
+  color: #28a745 !important;
+}
+
+.editable-textarea.pending {
+  color: #28a745 !important;
+}
+
+.editable-textarea.pending::placeholder {
+  color: #28a745;
 }
