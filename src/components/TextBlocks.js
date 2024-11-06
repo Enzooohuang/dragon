@@ -11,7 +11,7 @@ const adjustHeight = (element) => {
     // Only adjust if content exceeds minimum height
     const scrollHeight = element.scrollHeight;
     if (scrollHeight > minHeight) {
-      element.style.height = `${scrollHeight}px`;
+      element.style.height = `${scrollHeight - 5}px`;
     }
   }
 };

@@ -6,12 +6,14 @@ import { parseTextIntoBlocks } from './utils/textParser';
 import rawText from './example';
 import './App.css';
 import ChatBox from './components/ChatBox';
+import Divider from './components/Divider';
 
 function App() {
   const [leftBlocks, setLeftBlocks] = useState([]);
   const [rightBlocks, setRightBlocks] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [droppedBlocks, setDroppedBlocks] = useState([]);
+  const [editingBlock, setEditingBlock] = useState(null);
 
   useEffect(() => {
     const initialBlocks = parseTextIntoBlocks(rawText);
@@ -83,6 +85,10 @@ function App() {
     setDroppedBlocks(droppedBlocks.filter((block) => block.id !== blockId));
   };
 
+  const handleClearEditingBlock = () => {
+    setEditingBlock(null);
+  };
+
   return (
     <div className='App'>
       <DragDropContext
@@ -95,14 +101,19 @@ function App() {
           onAddBlock={addNewBlock}
           isDragging={isDragging}
         />
+        <Divider />
         <TargetEditor
           blocks={rightBlocks}
           onTextChange={(id, text) => handleTextChange(id, text, 'right')}
           onAddBlock={addNewBlock}
+          onEditBlock={setEditingBlock}
+          editingBlock={editingBlock}
         />
         <ChatBox
           droppedBlocks={droppedBlocks}
           onRemoveBlock={handleRemoveBlock}
+          editingBlock={editingBlock}
+          onClearEditingBlock={handleClearEditingBlock}
         />
       </DragDropContext>
     </div>

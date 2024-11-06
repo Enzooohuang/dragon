@@ -3,7 +3,13 @@ import { useEffect, useState, useRef } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
 import { getBlockType, createBlock } from '../utils/blockUtils';
 
-function TargetEditor({ blocks, onTextChange, onAddBlock }) {
+function TargetEditor({
+  blocks,
+  onTextChange,
+  onAddBlock,
+  onEditBlock,
+  editingBlock,
+}) {
   const [enabled, setEnabled] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const textareaRef = useRef(null);
@@ -43,6 +49,24 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
       }
     }
   }, [blocks]);
+
+  useEffect(() => {
+    if (blocks.length > 0 && !editingId) {
+      const initialBlockId = blocks[0].id;
+      setEditingId(initialBlockId);
+    }
+  }, [blocks]);
+
+  useEffect(() => {
+    const currentBlock = blocks.find((block) => block.id === editingId);
+    onEditBlock(currentBlock || null);
+  }, [editingId, blocks, onEditBlock]);
+
+  useEffect(() => {
+    if (!editingBlock) {
+      setEditingId(null);
+    }
+  }, [editingBlock]);
 
   const handleAddBlock = (index, e) => {
     e?.stopPropagation();
@@ -279,6 +303,12 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
     textarea.focus();
   };
 
+  const handleBlockClick = (blockId) => {
+    if (blockId !== editingId) {
+      setEditingId(blockId);
+    }
+  };
+
   const renderBlock = (block, isEditing, index) => {
     const type = getBlockType(block);
     const props = {
@@ -288,8 +318,7 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
         onTextChange(block.id, e.target.value);
       },
       onKeyDown: (e) => handleKeyDown(e, block, index),
-      onBlur: () => setEditingId(null),
-      onFocus: handleFocus, // Add onFocus handler
+      onFocus: handleFocus,
       autoFocus: true,
       textareaRef: isEditing ? textareaRef : null,
     };
@@ -334,8 +363,10 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
                   <div
                     ref={provided.innerRef}
                     {...provided.draggableProps}
-                    className={`block ${snapshot.isDragging ? 'dragging' : ''}`}
-                    onClick={() => setEditingId(block.id)}
+                    className={`block ${
+                      snapshot.isDragging ? 'dragging' : ''
+                    } ${editingId === block.id ? 'editing' : ''}`}
+                    onClick={() => handleBlockClick(block.id)}
                   >
                     <div className='block-controls'>
                       <button
@@ -352,7 +383,7 @@ function TargetEditor({ blocks, onTextChange, onAddBlock }) {
                       </div>
                     </div>
                     <div className='text-content'>
-                      <div onClick={() => setEditingId(block.id)}>
+                      <div onClick={() => handleBlockClick(block.id)}>
                         {renderBlock(block, editingId === block.id, index)}
                       </div>
                     </div>

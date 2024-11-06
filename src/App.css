@@ -229,17 +229,6 @@
   opacity: 0.9;
 }
 
-.source-editor::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: #e0e0e0;
-  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.05);
-}
-
 /* Add these styles */
 .editable-textarea {
   width: 100%;
@@ -284,7 +273,7 @@
   padding: 4px 8px;
   line-height: 1;
   height: 24px;
-  transform: translateX(-5px) translateY(2.5px);
+  transform: translateX(-3px) translateY(2.5px);
 }
 
 .add-block-inline:hover {
@@ -472,6 +461,7 @@
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
   display: flex;
   align-items: center;
+  gap: 3px;
 }
 
 .remove-block {
@@ -490,4 +480,30 @@
 
 .remove-block:hover {
   color: #666;
+}
+
+.upload-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.dropped-block.editing {
+  background: #f0f7ff;
+  border: 1px solid #007bff;
+}
+
+/* Add styles for editing block */
+.block.editing {
+  background-color: #f8f9fa;
+  border-radius: 5px;
+}
+
+/* Make sure hover doesn't override editing background */
+.block.editing:hover {
+  background-color: #f8f9fa;
+}
+
+/* Keep block controls visible when editing */
+.block.editing .block-controls {
+  opacity: 1;
 }

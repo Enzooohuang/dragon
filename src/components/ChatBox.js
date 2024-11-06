@@ -1,8 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Droppable } from 'react-beautiful-dnd';
 import AIicon from '../assets/aiicon.svg';
+import uploadIcon from '../assets/uploadfile.svg';
+import editingIcon from '../assets/editing.svg';
 
-function ChatBox({ droppedBlocks, onRemoveBlock }) {
+function ChatBox({
+  droppedBlocks,
+  onRemoveBlock,
+  editingBlock,
+  onClearEditingBlock,
+}) {
   const [message, setMessage] = useState('');
   const [enabled, setEnabled] = useState(false);
   const textareaRef = useRef(null);
@@ -55,20 +62,65 @@ function ChatBox({ droppedBlocks, onRemoveBlock }) {
     }
   }, [message, droppedBlocks]);
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (message.trim()) {
+        const messageData = {
+          message: message,
+          editingBlock: editingBlock
+            ? {
+                id: editingBlock.id,
+                content: editingBlock.text,
+              }
+            : null,
+          droppedBlocks: droppedBlocks.map((block) => ({
+            id: block.id,
+            content: block.text,
+          })),
+        };
+
+        console.log('Sending message:', messageData);
+        setMessage('');
+      }
+    }
+  };
+
   if (!enabled) {
     return null;
   }
 
   return (
     <div className='chat-box'>
-      {droppedBlocks.length > 0 && (
+      {(droppedBlocks.length > 0 || editingBlock) && (
         <div className='dropped-blocks-container'>
+          {editingBlock && (
+            <div className='dropped-block editing'>
+              <img
+                src={editingIcon}
+                alt='upload'
+                className='upload-icon'
+              />
+              <span>{editingBlock.id}</span>
+              <button
+                className='remove-block'
+                onClick={() => onClearEditingBlock()}
+              >
+                ×
+              </button>
+            </div>
+          )}
           {droppedBlocks.map((block, index) => (
             <div
               key={block.id}
               className='dropped-block'
             >
-              Block {block.id}
+              <img
+                src={uploadIcon}
+                alt='upload'
+                className='upload-icon'
+              />
+              <span>Block {block.id}</span>
               <button
                 className='remove-block'
                 onClick={() => onRemoveBlock(block.id)}
@@ -104,6 +156,7 @@ function ChatBox({ droppedBlocks, onRemoveBlock }) {
                   setMessage(e.target.value);
                   adjustHeight(e.target);
                 }}
+                onKeyDown={handleKeyDown}
                 placeholder='Say something...'
                 className='chat-input'
                 rows={1}

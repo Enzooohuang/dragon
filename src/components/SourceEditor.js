@@ -113,12 +113,6 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
           </div>
         )}
       </Droppable>
-      <button
-        className='add-block'
-        onClick={onAddBlock}
-      >
-        + Add Paragraph
-      </button>
     </div>
   );
 }
