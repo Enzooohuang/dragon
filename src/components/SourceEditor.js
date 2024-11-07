@@ -2,6 +2,7 @@ import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
 import { getBlockType } from '../utils/blockUtils';
+import logo from '../assets/logo.svg';
 
 function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
   const [enabled, setEnabled] = useState(false);
@@ -19,7 +20,6 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
 
   const renderBlock = (block, isClone = false) => {
     const type = getBlockType(block);
-    // If it's a clone, truncate the text to first 50 characters
     const displayText =
       isClone && block.text.length > 30
         ? block.text.substring(0, 30) + '...'
@@ -48,6 +48,13 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
 
   return (
     <div className='split-screen editor source-editor'>
+      <div className='logo-container'>
+        <img
+          src={logo}
+          alt='Logo'
+          className='editor-logo'
+        />
+      </div>
       <Droppable
         droppableId='left'
         isDropDisabled={true}
@@ -67,12 +74,10 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
               >
                 {(provided, snapshot) => (
                   <div style={{ position: 'relative' }}>
-                    {/* Static original block */}
                     <div className='block'>
                       <div className='drag-handle'>⋮⋮</div>
                       <div className='text-content'>{renderBlock(block)}</div>
                     </div>
-                    {/* Hidden draggable element */}
                     <div
                       ref={provided.innerRef}
                       {...provided.draggableProps}
@@ -90,7 +95,6 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         zIndex: 2,
                       }}
                     />
-                    {/* Dragging clone */}
                     {snapshot.isDragging && isDragging && (
                       <div
                         {...provided.draggableProps}

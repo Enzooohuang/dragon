@@ -106,7 +106,8 @@ function App() {
     editingId,
     updatedBlocks,
     originalBlock,
-    action
+    action,
+    shouldClearEditingBlock = true
   ) => {
     if (action === 'accept') {
       setRightBlocks((prevBlocks) => {
@@ -115,7 +116,9 @@ function App() {
         );
         return newBlocks.filter((block) => block.status !== 'old');
       });
-      setEditingBlock(null);
+      if (shouldClearEditingBlock) {
+        handleClearEditingBlock();
+      }
       return;
     } else if (action === 'reject') {
       if (originalBlock) {
@@ -125,12 +128,13 @@ function App() {
           );
           return newBlocks.filter((block) => block.status !== 'pending');
         });
-        setEditingBlock(null);
       } else {
         setRightBlocks((prevBlocks) =>
           prevBlocks.filter((block) => block.status !== 'pending')
         );
-        setEditingBlock(null);
+      }
+      if (shouldClearEditingBlock) {
+        handleClearEditingBlock();
       }
       return;
     }

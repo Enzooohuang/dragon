@@ -73,7 +73,7 @@ function ChatBox({
       e.preventDefault();
       if (isLoading) return;
 
-      onUpdateBlocks(null, null, null, 'accept');
+      onUpdateBlocks(null, null, null, 'accept', false);
       const updatedEditingBlock = rightBlocks.find(
         (block) => block.id === editingBlock?.id
       );

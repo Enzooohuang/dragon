@@ -593,3 +593,24 @@
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+
+.logo-container {
+  position: sticky;
+  top: 0;
+  left: 0;
+  padding: 20px ;
+  background: white;
+  z-index: 100;
+  margin-bottom: 10px;
+}
+
+.editor-logo {
+  width: 150px;
+  height: auto;
+  display: block;
+}
+
+/* Update source editor to accommodate logo */
+.source-editor {
+  padding-top: 0;
+}
