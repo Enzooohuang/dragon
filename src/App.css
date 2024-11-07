@@ -561,3 +561,12 @@
 .editable-textarea.pending::placeholder {
   color: #28a745;
 }
+
+.editable-textarea::placeholder {
+  color: #999;
+  opacity: 1;
+}
+
+.editable-textarea:focus::placeholder {
+  opacity: 0.7;
+}

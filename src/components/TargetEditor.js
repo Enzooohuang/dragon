@@ -250,7 +250,6 @@ function TargetEditor({
         onTextChange(block.id, e.target.value);
       },
       onKeyDown: (e) => handleKeyDown(e, block, index),
-      autoFocus: true,
       textareaRef: isEditing ? textareaRef : null,
       status: block.status,
       id: block.id,

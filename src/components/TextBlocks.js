@@ -78,6 +78,7 @@ const TextareaBlock = ({
         onKeyDown={onKeyDown}
         readOnly={!isEditing}
         rows={1}
+        placeholder={isEditing ? 'Type anything...' : ''}
       />
     </BlockWrapper>
   );
