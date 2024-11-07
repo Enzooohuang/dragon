@@ -108,42 +108,29 @@ function App() {
     originalBlock,
     action
   ) => {
-    console.log(rightBlocks);
     if (action === 'accept') {
       setRightBlocks((prevBlocks) => {
         const newBlocks = prevBlocks.map((block) =>
           block.status === 'pending' ? { ...block, status: 'accepted' } : block
         );
-        return newBlocks;
+        return newBlocks.filter((block) => block.status !== 'old');
       });
+      setEditingBlock(null);
       return;
-    }
-
-    if (action === 'reject') {
+    } else if (action === 'reject') {
       if (originalBlock) {
         setRightBlocks((prevBlocks) => {
-          const editingIndex = prevBlocks.findIndex(
-            (block) => block.id === originalBlock.id
+          const newBlocks = prevBlocks.map((block) =>
+            block.status === 'old' ? { ...block, status: 'accepted' } : block
           );
-          if (editingIndex !== -1) {
-            const blockToRestore = originalBlock;
-            const newBlocks = [
-              ...prevBlocks.slice(0, editingIndex),
-              blockToRestore,
-              ...prevBlocks
-                .slice(editingIndex + 1)
-                .filter((block) => block.status !== 'pending'),
-            ];
-            // Set editing block in the next tick
-            setTimeout(() => setEditingBlock(blockToRestore), 0);
-            return newBlocks;
-          }
-          return prevBlocks;
+          return newBlocks.filter((block) => block.status !== 'pending');
         });
+        setEditingBlock(null);
       } else {
         setRightBlocks((prevBlocks) =>
           prevBlocks.filter((block) => block.status !== 'pending')
         );
+        setEditingBlock(null);
       }
       return;
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const adjustHeight = (element) => {
   if (element) {
@@ -27,12 +27,13 @@ const TextareaBlock = ({
   onKeyDown,
   textareaRef,
   isEditing,
-  status,
+  status = 'accepted',
   id,
   ...props
 }) => {
   const localRef = useRef(null);
   const ref = textareaRef || localRef;
+  const [statusStyle, setStatusStyle] = useState('');
 
   // Adjust height on mount and window resize
   useEffect(() => {
@@ -61,15 +62,23 @@ const TextareaBlock = ({
     }
   }, [text, ref]);
 
+  useEffect(() => {
+    if (status === 'pending') {
+      setStatusStyle('pending');
+    } else if (status === 'old') {
+      setStatusStyle('old');
+    } else {
+      setStatusStyle('');
+    }
+  }, [status]);
+
   return (
     <BlockWrapper>
       <textarea
         {...props}
         data-block-id={id}
         ref={ref}
-        className={`editable-textarea ${className || ''} ${
-          status === 'pending' ? 'pending' : ''
-        }`}
+        className={`editable-textarea ${className || ''} ${statusStyle}`}
         value={text}
         onChange={(e) => {
           onChange?.(e);

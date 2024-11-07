@@ -29,12 +29,8 @@ function TargetEditor({
 
   useEffect(() => {
     if (blocks.length === 0) {
-      onAddBlock([
-        {
-          id: `initial-${Date.now()}`,
-          text: '',
-        },
-      ]);
+      const block = createBlock('', 'h1');
+      onAddBlock([block], block, 0);
     }
   }, [blocks, onAddBlock]);
 
@@ -133,7 +129,7 @@ function TargetEditor({
       const text = block.text;
 
       if (text.trim() === '') {
-        const newBlock = createBlock('', block.type);
+        const newBlock = createBlock();
         const newBlocks = [...blocks];
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks, newBlock, 0);
@@ -141,12 +137,12 @@ function TargetEditor({
       }
 
       if (cursorPosition === 0) {
-        const newBlock = createBlock('', block.type);
+        const newBlock = createBlock();
         const newBlocks = [...blocks];
         newBlocks.splice(index, 0, newBlock);
         onAddBlock(newBlocks, newBlock, 0);
       } else if (cursorPosition === text.length) {
-        const newBlock = createBlock('', block.type);
+        const newBlock = createBlock();
         const newBlocks = [...blocks];
         newBlocks.splice(index + 1, 0, newBlock);
         onAddBlock(newBlocks, newBlock, 0);
@@ -169,10 +165,19 @@ function TargetEditor({
         const newBlocks = [...blocks];
 
         if (block.text.trim() === '') {
-          if (index < blocks.length - 1) {
-            const nextBlock = blocks[index + 1];
+          if (index === 0) {
+            if (blocks.length === 1) {
+              return;
+            } else if (blocks.length > 1) {
+              const nextBlock = blocks[index + 1];
+              newBlocks.splice(index, 1);
+              onAddBlock(newBlocks, nextBlock, 0);
+              return;
+            }
+          } else if (index < blocks.length - 1) {
+            const prevBlock = blocks[index - 1];
             newBlocks.splice(index, 1);
-            onAddBlock(newBlocks, nextBlock, 0);
+            onAddBlock(newBlocks, prevBlock, prevBlock.text.length);
             return;
           }
         }
@@ -205,14 +210,14 @@ function TargetEditor({
           const targetBlock = blocks[index - 1];
           handleBlockClick(targetBlock.id);
 
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              const targetPosition = targetBlock.text.length;
-              textareaRef.current.selectionStart = targetPosition;
-              textareaRef.current.selectionEnd = targetPosition;
-            }
-          }, 0);
+          const textarea = document.querySelector(
+            `[data-block-id="${targetBlock.id}"]`
+          );
+          if (textarea) {
+            textarea.focus();
+            textarea.selectionStart = targetBlock.text.length;
+            textarea.selectionEnd = targetBlock.text.length;
+          }
         }
       } else if (
         e.key === 'ArrowDown' &&
@@ -223,13 +228,14 @@ function TargetEditor({
           const targetBlock = blocks[index + 1];
           handleBlockClick(targetBlock.id);
 
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = 0;
-              textareaRef.current.selectionEnd = 0;
-            }
-          }, 0);
+          const textarea = document.querySelector(
+            `[data-block-id="${targetBlock.id}"]`
+          );
+          if (textarea) {
+            textarea.focus();
+            textarea.selectionStart = 0;
+            textarea.selectionEnd = 0;
+          }
         }
       }
     }

@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Droppable } from 'react-beautiful-dnd';
+import axios from 'axios';
 import AIicon from '../assets/aiicon.svg';
 import uploadIcon from '../assets/uploadfile.svg';
 import editingIcon from '../assets/editing.svg';
-import exampleReply from '../exampleReply';
 import { parseTextIntoBlocks } from '../utils/textParser';
 import { createBlock, getBlockType } from '../utils/blockUtils';
 
@@ -18,6 +18,7 @@ function ChatBox({
   const [message, setMessage] = useState('');
   const [enabled, setEnabled] = useState(false);
   const [originalBlock, setOriginalBlock] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
   const textareaRef = useRef(null);
 
   useEffect(() => {
@@ -67,17 +68,23 @@ function ChatBox({
     }
   }, [message, droppedBlocks]);
 
-  const handleKeyDown = (e) => {
+  const handleKeyDown = async (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      if (isLoading) return;
+
       onUpdateBlocks(null, null, null, 'accept');
+      const updatedEditingBlock = rightBlocks.find(
+        (block) => block.id === editingBlock?.id
+      );
+
       if (message.trim()) {
         const messageData = {
           message: message,
-          editingBlock: editingBlock
+          editingBlock: updatedEditingBlock
             ? {
-                id: editingBlock.id,
-                content: editingBlock.text,
+                id: updatedEditingBlock.id,
+                content: updatedEditingBlock.text,
               }
             : null,
           droppedBlocks: droppedBlocks.map((block) => ({
@@ -86,45 +93,57 @@ function ChatBox({
           })),
         };
 
-        console.log('Sending message:', messageData);
+        setIsLoading(true);
+        setMessage('');
 
-        // Parse reply into blocks
-        const replyBlocks = parseTextIntoBlocks(exampleReply);
+        try {
+          const response = await axios.post(
+            'http://127.0.0.1:8000/api/get-ai-response/',
+            messageData,
+            {
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            }
+          );
 
-        if (editingBlock) {
-          setOriginalBlock({ ...editingBlock, status: 'accepted' });
-          // Convert parsed blocks into proper format with types and pending status
-          const updatedBlocks = replyBlocks.map((block, index) => {
-            getBlockType(block);
-            if (index === 0) {
+          const replyText = response.data.ai_response;
+          const replyBlocks = parseTextIntoBlocks(replyText);
+
+          if (updatedEditingBlock) {
+            setOriginalBlock(updatedEditingBlock);
+            let updatedBlocks = replyBlocks.map((block) => {
+              getBlockType(block);
               return {
-                ...editingBlock,
-                text: block.text,
-                type: block.type,
+                ...createBlock(block.text, block.type),
                 status: 'pending',
               };
+            });
+            if (updatedEditingBlock.text.trim() !== '') {
+              updatedBlocks = [
+                { ...updatedEditingBlock, status: 'old' },
+                ...updatedBlocks,
+              ];
             }
-            return {
-              ...createBlock(block.text, block.type),
-              status: 'pending',
-            };
-          });
 
-          onUpdateBlocks(editingBlock.id, updatedBlocks);
-        } else {
-          // Handle new blocks
-          const newBlocks = replyBlocks.map((block) => {
-            getBlockType(block);
-            return {
-              ...createBlock(block.text, block.type),
-              status: 'pending',
-            };
-          });
+            onUpdateBlocks(updatedEditingBlock.id, updatedBlocks);
+          } else {
+            const newBlocks = replyBlocks.map((block) => {
+              getBlockType(block);
+              return {
+                ...createBlock(block.text, block.type),
+                status: 'pending',
+              };
+            });
 
-          onUpdateBlocks(null, newBlocks);
+            onUpdateBlocks(null, newBlocks);
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          // Handle error appropriately
+        } finally {
+          setIsLoading(false);
         }
-
-        setMessage('');
       }
     }
   };
@@ -206,7 +225,7 @@ function ChatBox({
               {...provided.droppableProps}
               className={`chat-drop-area ${
                 snapshot.isDraggingOver ? 'dragging-over' : ''
-              }`}
+              } ${isLoading ? 'loading' : ''}`}
             >
               <div className='chat-form'>
                 <img
@@ -222,10 +241,14 @@ function ChatBox({
                     adjustHeight(e.target);
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder='Say something...'
+                  placeholder={
+                    isLoading ? 'Waiting for response...' : 'Say something...'
+                  }
                   className='chat-input'
                   rows={1}
+                  disabled={isLoading}
                 />
+                {isLoading && <div className='loading-spinner'></div>}
               </div>
               {provided.placeholder}
             </div>
