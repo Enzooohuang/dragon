@@ -54,7 +54,7 @@ function TargetEditor({
     if (!editingBlock) {
       setEditingId(null);
     } else if (editingBlock && editingId !== editingBlock.id) {
-      handleBlockClick(editingBlock.id);
+      setEditingId(editingBlock.id);
     }
   }, [editingBlock, editingId]);
 
@@ -112,17 +112,7 @@ function TargetEditor({
         const newBlock = createBlock('', block.type);
         const newBlocks = [...blocks];
         newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks);
-        setTimeout(() => {
-          handleBlockClick(newBlock.id);
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = 0;
-              textareaRef.current.selectionEnd = 0;
-            }
-          }, 0);
-        }, 0);
+        onAddBlock(newBlocks, newBlock, 0);
         return;
       }
 
@@ -130,31 +120,12 @@ function TargetEditor({
         const newBlock = createBlock('', block.type);
         const newBlocks = [...blocks];
         newBlocks.splice(index, 0, newBlock);
-        onAddBlock(newBlocks);
-        setTimeout(() => {
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = 0;
-              textareaRef.current.selectionEnd = 0;
-            }
-          }, 0);
-        }, 0);
+        onAddBlock(newBlocks, newBlock, 0);
       } else if (cursorPosition === text.length) {
         const newBlock = createBlock('', block.type);
         const newBlocks = [...blocks];
         newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks);
-        setTimeout(() => {
-          handleBlockClick(newBlock.id);
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = 0;
-              textareaRef.current.selectionEnd = 0;
-            }
-          }, 0);
-        }, 0);
+        onAddBlock(newBlocks, newBlock, 0);
       } else {
         const beforeText = text.substring(0, cursorPosition);
         const afterText = text.substring(cursorPosition);
@@ -163,17 +134,7 @@ function TargetEditor({
         const newBlocks = [...blocks];
         newBlocks[index] = { ...block, text: beforeText };
         newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks);
-        setTimeout(() => {
-          handleBlockClick(newBlock.id);
-          setTimeout(() => {
-            if (textareaRef.current) {
-              textareaRef.current.focus();
-              textareaRef.current.selectionStart = 0;
-              textareaRef.current.selectionEnd = 0;
-            }
-          }, 0);
-        }, 3);
+        onAddBlock(newBlocks, newBlock, 0);
       }
     } else if (e.key === 'Backspace') {
       const cursorPosition = e.target.selectionStart;
@@ -187,15 +148,7 @@ function TargetEditor({
           if (index < blocks.length - 1) {
             const nextBlock = blocks[index + 1];
             newBlocks.splice(index, 1);
-            onAddBlock(newBlocks);
-            handleBlockClick(nextBlock.id);
-            setTimeout(() => {
-              if (textareaRef.current) {
-                textareaRef.current.focus();
-                textareaRef.current.selectionStart = 0;
-                textareaRef.current.selectionEnd = 0;
-              }
-            }, 0);
+            onAddBlock(newBlocks, nextBlock, 0);
             return;
           }
         }
@@ -206,32 +159,16 @@ function TargetEditor({
 
           if (currentBlock.text.trim() === '') {
             newBlocks.splice(index, 1);
-            onAddBlock(newBlocks);
-            handleBlockClick(previousBlock.id);
-            setTimeout(() => {
-              if (textareaRef.current) {
-                const endPosition = previousBlock.text.length;
-                textareaRef.current.focus();
-                textareaRef.current.selectionStart = endPosition;
-                textareaRef.current.selectionEnd = endPosition;
-              }
-            }, 0);
+            const endPosition = previousBlock.text.length;
+            onAddBlock(newBlocks, previousBlock, endPosition);
             return;
           }
 
           const newText = previousBlock.text + currentBlock.text;
           newBlocks[index - 1] = { ...previousBlock, text: newText };
           newBlocks.splice(index, 1);
-          onAddBlock(newBlocks);
-          handleBlockClick(previousBlock.id);
-
-          setTimeout(() => {
-            if (textareaRef.current) {
-              const cursorPos = previousBlock.text.length;
-              textareaRef.current.selectionStart = cursorPos;
-              textareaRef.current.selectionEnd = cursorPos;
-            }
-          }, 0);
+          const cursorPos = previousBlock.text.length;
+          onAddBlock(newBlocks, previousBlock, cursorPos);
         }
       }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -328,6 +265,7 @@ function TargetEditor({
       autoFocus: true,
       textareaRef: isEditing ? textareaRef : null,
       status: block.status,
+      id: block.id,
     };
 
     switch (type) {

@@ -74,8 +74,23 @@ function App() {
     );
   };
 
-  const addNewBlock = (newBlocks) => {
-    setRightBlocks(newBlocks);
+  const addNewBlock = (newBlocks, newEditingBlock, cursorPosition) => {
+    setRightBlocks((prevBlocks) => {
+      if (newEditingBlock) {
+        setEditingBlock(newEditingBlock);
+        setTimeout(() => {
+          const textarea = document.querySelector(
+            `[data-block-id="${newEditingBlock.id}"]`
+          );
+          if (textarea) {
+            textarea.focus();
+            textarea.selectionStart = cursorPosition;
+            textarea.selectionEnd = cursorPosition;
+          }
+        }, 0);
+      }
+      return newBlocks;
+    });
   };
 
   const handleRemoveBlock = (blockId) => {

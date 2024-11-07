@@ -28,6 +28,7 @@ const TextareaBlock = ({
   textareaRef,
   isEditing,
   status,
+  id,
   ...props
 }) => {
   const localRef = useRef(null);
@@ -64,6 +65,7 @@ const TextareaBlock = ({
     <BlockWrapper>
       <textarea
         {...props}
+        data-block-id={id}
         ref={ref}
         className={`editable-textarea ${className || ''} ${
           status === 'pending' ? 'pending' : ''
