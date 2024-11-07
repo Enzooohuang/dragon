@@ -78,6 +78,7 @@ function App() {
     setRightBlocks((prevBlocks) => {
       if (newEditingBlock) {
         setEditingBlock(newEditingBlock);
+        // Wait for DOM update
         setTimeout(() => {
           const textarea = document.querySelector(
             `[data-block-id="${newEditingBlock.id}"]`
