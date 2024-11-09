@@ -652,7 +652,8 @@
   max-width: 100%;
   height: auto;
   border-radius: 4px;
-  margin: 10px 0;
+  margin: 10px auto;
+  display: block;
 }
 
 .image-path-input {

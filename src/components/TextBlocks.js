@@ -126,16 +126,6 @@ export const ImageBlock = ({ text, className, isEditing, image, ...props }) => {
           alt="Example" 
           className="block-image"
         />
-        {/* {isEditing && (
-          <textarea
-            {...props}
-            ref={localRef}
-            className="image-path-input"
-            value={imagePath}
-            readOnly={!isEditing}
-            rows={1}
-          />
-        )} */}
       </div>
     </BlockWrapper>
   );
