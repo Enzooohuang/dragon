@@ -25,7 +25,7 @@ function App() {
           }
         );
         console.log('PDF Response:', response.data);
-        navigate('/workspace', { state: { pdfResponse: response.data } });
+        navigate('/workspace', { state: { filename: file.name, pdfResponse: response.data } });
       } catch (error) {
         console.error('Error uploading PDF:', error);
       } finally {

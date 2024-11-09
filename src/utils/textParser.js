@@ -1,4 +1,4 @@
-export function parseTextIntoBlocks(text, imageMap = {}) {
+export function parseTextIntoBlocks(text, imageMap = {}, filename = '') {
   // Remove escaped newlines and replace with actual newlines
   const cleanText = text
     .replace(/\\n/g, '\n')
@@ -12,6 +12,7 @@ export function parseTextIntoBlocks(text, imageMap = {}) {
     .map((block, index) => ({
       id: String(index + 1),
       text: block.trim(),
+      filename: filename,
     }));
 
   if (imageMap && blocks.length > 0) {

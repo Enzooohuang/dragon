@@ -4,7 +4,7 @@ import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlo
 import { getBlockType } from '../utils/blockUtils';
 import logo from '../assets/logo.svg';
 
-function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
+function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }) {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
@@ -78,7 +78,14 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                 {(provided, snapshot) => (
                   <div style={{ position: 'relative' }}>
                     <div className='block'>
-                      <div className='drag-handle'>⋮⋮</div>
+                      <div className='block-controls'>
+                        <p className='block-index'>{index + 1}</p>
+                        <div
+                          className='drag-handle'
+                        >
+                          ⋮⋮
+                        </div>
+                      </div>
                       <div className='text-content'>{renderBlock(block)}</div>
                     </div>
                     <div
@@ -95,7 +102,6 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         width: '32px',
                         cursor: 'grab',
                         opacity: 0,
-                        zIndex: 2,
                       }}
                     />
                     {snapshot.isDragging && isDragging && (
@@ -106,7 +112,13 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
                         }}
                         className='dragging-clone'
                       >
-                        <div className='drag-handle'>⋮⋮</div>
+                        <div className='block-controls'>
+                          <div
+                            className='drag-handle'
+                          >
+                            ⋮⋮
+                        </div>
+                      </div>
                         <div className='clone-text-content'>
                           {renderBlock(block, true)}
                         </div>

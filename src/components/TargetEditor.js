@@ -217,12 +217,7 @@ function TargetEditor({
                     onClick={() => handleBlockClick(block.id)}
                   >
                     <div className='block-controls'>
-                      <button
-                        className='add-block-inline'
-                        onClick={(e) => handleAddBlock(index, e)}
-                      >
-                        +
-                      </button>
+                      <p className='block-index'>{index + 1}</p>
                       <div
                         {...provided.dragHandleProps}
                         className='drag-handle'

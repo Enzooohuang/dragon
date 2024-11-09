@@ -20,7 +20,8 @@ function Workspace() {
     // Use PDF response text if available, otherwise use default rawText
     const textToUse = location.state?.pdfResponse?.text;
     const imageMap = location.state?.pdfResponse?.images
-    const initialBlocks = parseTextIntoBlocks(textToUse, imageMap);
+    const filename = location.state?.filename;
+    const initialBlocks = parseTextIntoBlocks(textToUse, imageMap, filename);
     setLeftBlocks(initialBlocks);
   }, [location.state]);
 

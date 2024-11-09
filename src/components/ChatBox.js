@@ -20,6 +20,7 @@ function ChatBox({
   const [originalBlock, setOriginalBlock] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const textareaRef = useRef(null);
+  const [editingBlockIndex, setEditingBlockIndex] = useState(null);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -49,6 +50,15 @@ function ChatBox({
       setEnabled(false);
     };
   }, []);
+
+  useEffect(() => {
+    if (editingBlock !== null) {
+      const updatedEditingBlockIndex = rightBlocks.findIndex(
+        (block) => block.id === editingBlock?.id
+      );
+      setEditingBlockIndex(updatedEditingBlockIndex);
+    }
+  }, [editingBlock, editingBlockIndex, rightBlocks]);
 
   // Adjust height only when text exceeds one line
   const adjustHeight = (element) => {
@@ -194,7 +204,7 @@ function ChatBox({
                   alt='upload'
                   className='upload-icon'
                 />
-                <span>{editingBlock.id}</span>
+                <span>Block {editingBlockIndex + 1}</span>
                 <button
                   className='remove-block'
                   onClick={() => {
@@ -215,7 +225,7 @@ function ChatBox({
                   alt='upload'
                   className='upload-icon'
                 />
-                <span>Block {block.id}</span>
+                <span>{block.filename} - Block {block.id}</span>
                 <button
                   className='remove-block'
                   onClick={() => onRemoveBlock(block.id)}

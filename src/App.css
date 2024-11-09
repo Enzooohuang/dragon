@@ -5,7 +5,6 @@
 
 .split-screen {
   flex: 1;
-  padding: 20px;
   overflow-y: auto;
   background-color: white;
   position: relative;
@@ -24,7 +23,7 @@
   flex-direction: column;
   margin-bottom: 0;
   gap: 0;
-  padding: 0;
+  padding: 10px 20px;
 }
 
 .block {
@@ -110,7 +109,7 @@
 
 .target-editor {
   background-color: white;
-  height: calc(100vh - 160px); /* Subtract chat box height + margins */
+  height: calc(100vh - 125px); /* Subtract chat box height + margins */
   margin-bottom: 80px; /* Add margin to prevent overlap with chat box */
   overflow-y: auto;
 }
@@ -261,23 +260,16 @@
   opacity: 1;
 }
 
-.add-block-inline {
+.block-index {
   align-items: center;
-  justify-content: center;
+  justify-content: end;
   background: none;
   border: none;
-  cursor: pointer;
   color: #666;
   opacity: 0.3;
-  font-size: 24px;
-  padding: 4px 8px;
+  font-size: 12px;
   line-height: 1;
-  height: 24px;
-  transform: translateX(-3px) translateY(2.5px);
-}
-
-.add-block-inline:hover {
-  opacity: 1;
+  transform: translateX(6px) translateY(0px);
 }
 
 /* Add these styles */
@@ -602,7 +594,7 @@
   padding: 20px ;
   background: white;
   z-index: 100;
-  margin-bottom: 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .editor-logo {
