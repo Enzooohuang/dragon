@@ -1,4 +1,4 @@
-export function parseTextIntoBlocks(text) {
+export function parseTextIntoBlocks(text, imageMap = {}) {
   // Remove escaped newlines and replace with actual newlines
   const cleanText = text
     .replace(/\\n/g, '\n')
@@ -13,6 +13,15 @@ export function parseTextIntoBlocks(text) {
       id: String(index + 1),
       text: block.trim(),
     }));
+
+  if (imageMap && blocks.length > 0) {
+    blocks.forEach((block) => {
+      const match = block.text.match(/!\[.*?\]\((.*?)\)/);
+      if (match) {
+        block.image = imageMap[match[1]];
+      }
+    });
+  }
 
   return blocks;
 }

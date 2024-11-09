@@ -1,6 +1,6 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState, useRef } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
+import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlocks';
 import { getBlockType, createBlock } from '../utils/blockUtils';
 
 function TargetEditor({
@@ -259,6 +259,7 @@ function TargetEditor({
       textareaRef: isEditing ? textareaRef : null,
       status: block.status,
       id: block.id,
+      type: block.type,
     };
 
     switch (type) {
@@ -268,6 +269,8 @@ function TargetEditor({
         return <H2Block {...props} />;
       case 'h3':
         return <H3Block {...props} />;
+      case 'image':
+        return <ImageBlock {...props} image={block.image} />;
       default:
         return <ParagraphBlock {...props} />;
     }

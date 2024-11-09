@@ -1,6 +1,6 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock } from './TextBlocks';
+import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlocks';
 import { getBlockType } from '../utils/blockUtils';
 import logo from '../assets/logo.svg';
 
@@ -28,6 +28,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
     const props = {
       text: displayText,
       isEditing: false,
+      type: block.type,
     };
 
     switch (type) {
@@ -37,6 +38,8 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging }) {
         return <H2Block {...props} />;
       case 'h3':
         return <H3Block {...props} />;
+      case 'image':
+        return <ImageBlock {...props} image={block.image} />;
       default:
         return <ParagraphBlock {...props} />;
     }

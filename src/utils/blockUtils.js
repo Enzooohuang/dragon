@@ -4,6 +4,12 @@ export const getBlockType = (block) => {
   if (block.type) return block.type;
 
   const text = block.text.trim();
+  if (text.match(/!\[.*\]\(.*\)/)) {
+    block.type = 'image';
+    const match = text.match(/!\[(.*)\]\((.*)\)/);
+    block.imagePath = match[2];
+    return 'image';
+  }
   if (text.startsWith('# ')) {
     block.text = text.substring(2);
     block.type = 'h1';
@@ -23,11 +29,12 @@ export const getBlockType = (block) => {
   return 'paragraph';
 };
 
-export const createBlock = (text = '', type = 'paragraph') => {
+export const createBlock = (text = '', type = 'paragraph', image = null) => {
   blockCounter++;
   return {
     id: `block-${Date.now()}-${blockCounter}`,
     text,
     type,
+    image,
   };
 };

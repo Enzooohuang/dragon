@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { DragDropContext } from 'react-beautiful-dnd';
+import { useLocation } from 'react-router-dom';
 import SourceEditor from './SourceEditor';
 import TargetEditor from './TargetEditor';
 import { parseTextIntoBlocks } from '../utils/textParser';
 import { createBlock } from '../utils/blockUtils';
-import rawText from '../example';
 import ChatBox from './ChatBox';
 import Divider from './Divider';
 
 function Workspace() {
+  const location = useLocation();
   const [leftBlocks, setLeftBlocks] = useState([]);
   const [rightBlocks, setRightBlocks] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -16,9 +17,12 @@ function Workspace() {
   const [editingBlock, setEditingBlock] = useState(null);
 
   useEffect(() => {
-    const initialBlocks = parseTextIntoBlocks(rawText);
+    // Use PDF response text if available, otherwise use default rawText
+    const textToUse = location.state?.pdfResponse?.text;
+    const imageMap = location.state?.pdfResponse?.images
+    const initialBlocks = parseTextIntoBlocks(textToUse, imageMap);
     setLeftBlocks(initialBlocks);
-  }, []);
+  }, [location.state]);
 
   const handleDragStart = () => {
     setIsDragging(true);
@@ -46,7 +50,7 @@ function Workspace() {
 
       if (destination.droppableId === 'right') {
         const sourceBlock = leftBlocks[source.index];
-        const newBlock = createBlock(sourceBlock.text, sourceBlock.type);
+        const newBlock = createBlock(sourceBlock.text, sourceBlock.type, sourceBlock.image);
 
         const newRightBlocks = Array.from(rightBlocks);
         newRightBlocks.splice(destination.index, 0, newBlock);

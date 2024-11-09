@@ -29,6 +29,7 @@ const TextareaBlock = ({
   isEditing,
   status = 'accepted',
   id,
+  type,
   ...props
 }) => {
   const localRef = useRef(null);
@@ -115,3 +116,27 @@ export const H3Block = (props) => (
 );
 
 export const ParagraphBlock = (props) => <TextareaBlock {...props} />;
+
+export const ImageBlock = ({ text, className, isEditing, image, ...props }) => {
+  return (
+    <BlockWrapper>
+      <div className={`image-block ${className || ''}`}>
+        <img 
+          src={image} 
+          alt="Example" 
+          className="block-image"
+        />
+        {/* {isEditing && (
+          <textarea
+            {...props}
+            ref={localRef}
+            className="image-path-input"
+            value={imagePath}
+            readOnly={!isEditing}
+            rows={1}
+          />
+        )} */}
+      </div>
+    </BlockWrapper>
+  );
+};

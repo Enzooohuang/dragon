@@ -87,10 +87,21 @@ function ChatBox({
                 content: updatedEditingBlock.text,
               }
             : null,
-          droppedBlocks: droppedBlocks.map((block) => ({
-            id: block.id,
-            content: block.text,
-          })),
+          droppedBlocks: droppedBlocks.map((block) => {
+            if (block.type === 'image') {
+              return {
+                id: block.id,
+                type: block.type,
+                image: block.image,
+              };
+            } else {
+              return {
+                id: block.id,
+                content: block.text,
+                type: block.type,
+              };
+            }
+          }),
         };
 
         setIsLoading(true);
