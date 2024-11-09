@@ -117,10 +117,27 @@ export const H3Block = (props) => (
 
 export const ParagraphBlock = (props) => <TextareaBlock {...props} />;
 
-export const ImageBlock = ({ text, className, isEditing, image, ...props }) => {
+export const ImageBlock = ({ text, className, isEditing, image, onKeyDown, id, ...props }) => {
+  // Create a ref for the div to focus it
+  const divRef = useRef(null);
+
+  // Focus the div when editing starts
+  useEffect(() => {
+    if (isEditing && divRef.current) {
+      divRef.current.focus();
+    }
+  }, [isEditing]);
+
   return (
     <BlockWrapper>
-      <div className={`image-block ${className || ''}`}>
+      <div 
+        ref={divRef}
+        className={`image-block ${className || ''}`}
+        tabIndex={isEditing ? 0 : -1} // Make it focusable only when editing
+        onKeyDown={onKeyDown}  // Add keyboard event handler
+        data-block-id={id}     // Add block id for identification
+        style={{ outline: 'none' }} // Remove focus outline
+      >
         <img 
           src={image} 
           alt="Example" 

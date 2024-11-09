@@ -1,7 +1,7 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState, useRef } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlocks';
-import { getBlockType, createBlock } from '../utils/blockUtils';
+import { getBlockType, createBlock, handleImageBlockKeyDown, handleEnterKeyDown, handleBackspaceKeyDown, handleArrowKeyDown } from '../utils/blockUtils';
 
 function TargetEditor({
   blocks,
@@ -51,6 +51,10 @@ function TargetEditor({
       setEditingId(null);
     } else if (editingBlock && editingId !== editingBlock.id) {
       setEditingId(editingBlock.id);
+
+      if (editingBlock.type === 'image') {
+        return;
+      }
 
       const textarea = document.querySelector(
         `[data-block-id="${editingBlock.id}"]`
@@ -123,121 +127,24 @@ function TargetEditor({
       return;
     }
 
+    if (editingBlock.type === 'image') {
+      handleImageBlockKeyDown(e, block, index, blocks, handleBlockClick, onAddBlock);
+      return;
+    }
+
     if (e.key === 'Enter') {
-      e.preventDefault();
-      const cursorPosition = e.target.selectionStart;
-      const text = block.text;
+      handleEnterKeyDown(e, block, index, blocks, onAddBlock);
+      return;
+    }
 
-      if (text.trim() === '') {
-        const newBlock = createBlock();
-        const newBlocks = [...blocks];
-        newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks, newBlock, 0);
-        return;
-      }
+    if (e.key === 'Backspace') {
+      handleBackspaceKeyDown(e, block, index, blocks, onAddBlock);
+      return;
+    }
 
-      if (cursorPosition === 0) {
-        const newBlock = createBlock();
-        const newBlocks = [...blocks];
-        newBlocks.splice(index, 0, newBlock);
-        onAddBlock(newBlocks, newBlock, 0);
-      } else if (cursorPosition === text.length) {
-        const newBlock = createBlock();
-        const newBlocks = [...blocks];
-        newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks, newBlock, 0);
-      } else {
-        const beforeText = text.substring(0, cursorPosition);
-        const afterText = text.substring(cursorPosition);
-
-        const newBlock = createBlock(afterText, block.type);
-        const newBlocks = [...blocks];
-        newBlocks[index] = { ...block, text: beforeText };
-        newBlocks.splice(index + 1, 0, newBlock);
-        onAddBlock(newBlocks, newBlock, 0);
-      }
-    } else if (e.key === 'Backspace') {
-      const cursorPosition = e.target.selectionStart;
-      const selectionEnd = e.target.selectionEnd;
-
-      if (cursorPosition === selectionEnd && cursorPosition === 0) {
-        e.preventDefault();
-        const newBlocks = [...blocks];
-
-        if (block.text.trim() === '') {
-          if (index === 0) {
-            if (blocks.length === 1) {
-              return;
-            } else if (blocks.length > 1) {
-              const nextBlock = blocks[index + 1];
-              newBlocks.splice(index, 1);
-              onAddBlock(newBlocks, nextBlock, 0);
-              return;
-            }
-          } else if (index < blocks.length - 1) {
-            const prevBlock = blocks[index - 1];
-            newBlocks.splice(index, 1);
-            onAddBlock(newBlocks, prevBlock, prevBlock.text.length);
-            return;
-          }
-        }
-
-        if (index > 0) {
-          const previousBlock = newBlocks[index - 1];
-          const currentBlock = newBlocks[index];
-
-          if (currentBlock.text.trim() === '') {
-            newBlocks.splice(index, 1);
-            const endPosition = previousBlock.text.length;
-            onAddBlock(newBlocks, previousBlock, endPosition);
-            return;
-          }
-
-          const newText = previousBlock.text + currentBlock.text;
-          newBlocks[index - 1] = { ...previousBlock, text: newText };
-          newBlocks.splice(index, 1);
-          const cursorPos = previousBlock.text.length;
-          onAddBlock(newBlocks, previousBlock, cursorPos);
-        }
-      }
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      const textarea = e.target;
-      const cursorPosition = textarea.selectionStart;
-
-      if (e.key === 'ArrowUp' && cursorPosition === 0) {
-        if (index > 0) {
-          e.preventDefault();
-          const targetBlock = blocks[index - 1];
-          handleBlockClick(targetBlock.id);
-
-          const textarea = document.querySelector(
-            `[data-block-id="${targetBlock.id}"]`
-          );
-          if (textarea) {
-            textarea.focus();
-            textarea.selectionStart = targetBlock.text.length;
-            textarea.selectionEnd = targetBlock.text.length;
-          }
-        }
-      } else if (
-        e.key === 'ArrowDown' &&
-        cursorPosition === textarea.value.length
-      ) {
-        if (index < blocks.length - 1) {
-          e.preventDefault();
-          const targetBlock = blocks[index + 1];
-          handleBlockClick(targetBlock.id);
-
-          const textarea = document.querySelector(
-            `[data-block-id="${targetBlock.id}"]`
-          );
-          if (textarea) {
-            textarea.focus();
-            textarea.selectionStart = 0;
-            textarea.selectionEnd = 0;
-          }
-        }
-      }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      handleArrowKeyDown(e, block, index, blocks, handleBlockClick);
+      return;
     }
   };
 

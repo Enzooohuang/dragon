@@ -47,12 +47,6 @@ function App() {
         <label htmlFor="pdf-upload" className='upload-button'>
           {isUploading ? 'Uploading...' : 'Upload PDF'}
         </label>
-        <button
-          className='start-button'
-          onClick={() => navigate('/workspace')}
-        >
-          Start Writing
-        </button>
       </div>
     </div>
   );
