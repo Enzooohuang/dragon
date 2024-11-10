@@ -257,7 +257,7 @@ export const BulletBlock = (props) => {
   };
 
   const level = getBulletLevel(text);
-  const formattedText = text.replace(/^[*-]+\s/, '');
+  const formattedText = text ? text.replace(/^[*-]+\s/, '') : '';
 
   const handleKeyDown = (e) => {
     // Handle tab for indentation
