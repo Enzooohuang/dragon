@@ -1,6 +1,6 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlocks';
+import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock } from './TextBlocks';
 import { getBlockType } from '../utils/blockUtils';
 import logo from '../assets/logo.svg';
 
@@ -40,6 +40,10 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }
         return <H3Block {...props} />;
       case 'image':
         return <ImageBlock {...props} image={block.image} />;
+      case 'latex':
+        return <LaTeXBlock {...props} />;
+      case 'bullet':
+        return <BulletBlock {...props} />;
       default:
         return <ParagraphBlock {...props} />;
     }

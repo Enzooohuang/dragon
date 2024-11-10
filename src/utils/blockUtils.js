@@ -25,6 +25,16 @@ export const getBlockType = (block) => {
     block.type = 'h3';
     return 'h3';
   }
+  if (text.startsWith('$$') && text.endsWith('$$')) {
+    block.text = text.substring(2, text.length - 2);
+    block.type = 'latex';
+    return 'latex';
+  }
+  if (text.startsWith('*') || text.startsWith('-')) {
+    block.text = text;
+    block.type = 'bullet';
+    return 'bullet';
+  }
   block.type = 'paragraph';
   return 'paragraph';
 };
@@ -39,7 +49,7 @@ export const createBlock = (text = '', type = 'paragraph', image = null) => {
   };
 };
 
-export const handleImageBlockKeyDown = (e, block, index, blocks, handleBlockClick, onAddBlock) => {
+export const handleImageAndLatexBlockKeyDown = (e, block, index, blocks, handleBlockClick, onAddBlock) => {
   if (e.key === 'ArrowUp') {
     e.preventDefault();
     if (index > 0) {

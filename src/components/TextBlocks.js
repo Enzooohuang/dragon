@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import 'katex/dist/katex.min.css';
+import Latex from '@matejmazur/react-katex';
 
 const adjustHeight = (element) => {
   if (element) {
@@ -35,6 +37,56 @@ const TextareaBlock = ({
   const localRef = useRef(null);
   const ref = textareaRef || localRef;
   const [statusStyle, setStatusStyle] = useState('');
+
+  const isBullet = (text) => {
+    // Match one or more * or - followed by a space
+    const bulletRegex = /^[*-]+\s/;
+    return bulletRegex.test(text);
+  };
+
+  const handleChange = (e) => {
+    const newText = e.target.value;
+    
+    // Check for markdown-style shortcuts at the start of text
+    if (newText.startsWith('# ')) {
+      onChange({ 
+        target: { 
+          value: newText.substring(2),
+          dataset: { convertToType: 'h1' }
+        } 
+      });
+      return;
+    }
+    if (newText.startsWith('## ')) {
+      onChange({ 
+        target: { 
+          value: newText.substring(3),
+          dataset: { convertToType: 'h2' }
+        } 
+      });
+      return;
+    }
+    if (newText.startsWith('### ')) {
+      onChange({ 
+        target: { 
+          value: newText.substring(4),
+          dataset: { convertToType: 'h3' }
+        } 
+      });
+      return;
+    }
+    if (isBullet(newText)) {
+      onChange({ 
+        target: { 
+          value: newText,
+          dataset: { convertToType: 'bullet' }
+        } 
+      });
+      return;
+    }
+
+    onChange(e);
+  };
 
   // Adjust height on mount and window resize
   useEffect(() => {
@@ -81,10 +133,7 @@ const TextareaBlock = ({
         ref={ref}
         className={`editable-textarea ${className || ''} ${statusStyle}`}
         value={text}
-        onChange={(e) => {
-          onChange?.(e);
-          adjustHeight(e.target);
-        }}
+        onChange={handleChange}
         onKeyDown={onKeyDown}
         readOnly={!isEditing}
         rows={1}
@@ -142,6 +191,121 @@ export const ImageBlock = ({ text, className, isEditing, image, onKeyDown, id, .
           src={image} 
           alt="Example" 
           className="block-image"
+        />
+      </div>
+    </BlockWrapper>
+  );
+};
+
+export const LaTeXBlock = (props) => {
+  const { text, isEditing, onKeyDown, id } = props;
+
+  const divRef = useRef(null);
+
+  // Focus the div when editing starts
+  useEffect(() => {
+    if (isEditing && divRef.current) {
+      divRef.current.focus();
+    }
+  }, [isEditing]);
+
+  return (
+    <BlockWrapper>
+      <div className='latex-display'
+        ref={divRef}
+        tabIndex={isEditing ? 0 : -1} // Make it focusable only when editing
+        onKeyDown={onKeyDown}  // Add keyboard event handler
+        data-block-id={id}
+        style={{ outline: 'none' }}
+      >
+        <Latex math={text} block errorColor={'#cc0000'} />
+      </div>
+    </BlockWrapper>
+  );
+};
+
+// Update the BulletBlock component
+export const BulletBlock = (props) => {
+  const { text, isEditing, onChange, onKeyDown, ...otherProps } = props;
+  
+  const getBulletLevel = (text) => {
+    const match = text.match(/^[*-]+\s/);
+    return match ? match[0].trim().length : 1;
+  };
+
+  const level = getBulletLevel(text);
+
+  const formattedText = text.replace(/^[*-]+\s/, '');
+
+  const handleKeyDown = (e) => {
+    // Handle tab for indentation
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const cursorPosition = e.target.selectionStart;
+      
+      // Only allow indentation change when cursor is at start
+      if (cursorPosition <= 1) {
+        if (!e.shiftKey && level < 5) {  // Normal tab, increase level
+          const newText = `${'*'.repeat(level + 1)} ${formattedText}`;
+          onChange({ target: { value: newText } });
+        } else if (e.shiftKey && level > 1) {  // Shift+tab, decrease level
+          const newText = `${'*'.repeat(level - 1)} ${formattedText}`;
+          onChange({ target: { value: newText } });
+        }
+        return;
+      }
+    }
+    
+    // Handle backspace at start
+    if (e.key === 'Backspace') {
+      const cursorPosition = e.target.selectionStart;
+      const cursorEnd = e.target.selectionEnd;
+      if (cursorPosition === 0 && cursorEnd === 0) {
+        if (level > 1) {
+          // Decrease bullet level
+          e.preventDefault();
+          const newText = `${'*'.repeat(level - 1)} ${formattedText}`;
+          onChange({ target: { value: newText } });
+        } else {
+          // Convert to paragraph if at level 1
+          e.preventDefault();
+          onChange({ 
+            target: { 
+              value: formattedText,
+              dataset: { convertToType: 'paragraph' } // Add flag to indicate conversion
+            } 
+          });
+        }
+        return;
+      }
+    }
+
+    // Call the original onKeyDown handler for other keys
+    onKeyDown?.(e);
+  };
+
+  const handleChange = (e) => {
+    let newText = e.target.value;
+    
+    // Ensure text always starts with a bullet point
+    if (!newText.match(/^[*-]+\s/)) {
+      newText = `${'*'.repeat(level)} ${newText}`;
+    }
+    
+    onChange({ target: { value: newText } });
+  };
+
+  return (
+    <BlockWrapper>
+      <div className={`bullet-wrapper level-${level}`}>
+        <span className="bullet-point">•</span>
+        <TextareaBlock
+          {...otherProps}
+          text={formattedText.replace(/^[*-]+\s/, '')}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          className={`bullet-style indent-${level}`}
+          isEditing={isEditing}
         />
       </div>
     </BlockWrapper>

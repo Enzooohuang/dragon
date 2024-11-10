@@ -1,7 +1,8 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState, useRef } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock } from './TextBlocks';
-import { getBlockType, createBlock, handleImageBlockKeyDown, handleEnterKeyDown, handleBackspaceKeyDown, handleArrowKeyDown } from '../utils/blockUtils';
+import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock } from './TextBlocks';
+import { getBlockType, createBlock, handleImageAndLatexBlockKeyDown, handleEnterKeyDown, handleBackspaceKeyDown, handleArrowKeyDown } from '../utils/blockUtils';
+import BlockOptionsPanel from './BlockOptionsPanel';
 
 function TargetEditor({
   blocks,
@@ -55,7 +56,7 @@ function TargetEditor({
     } else if (editingBlock && editingId !== editingBlock.id) {
       setEditingId(editingBlock.id);
 
-      if (editingBlock.type === 'image') {
+      if (editingBlock.type === 'image' || editingBlock.type === 'latex') {
         return;
       }
 
@@ -156,8 +157,8 @@ function TargetEditor({
       return;
     }
 
-    if (editingBlock.type === 'image') {
-      handleImageBlockKeyDown(e, block, index, blocks, handleBlockClick, onAddBlock);
+    if (editingBlock.type === 'image' || editingBlock.type === 'latex') {
+      handleImageAndLatexBlockKeyDown(e, block, index, blocks, handleBlockClick, onAddBlock);
       return;
     }
 
@@ -192,8 +193,21 @@ function TargetEditor({
     const updatedBlocks = blocks.map(block => 
       block.id === blockId ? { ...block, type: newType } : block
     );
-    onAddBlock(updatedBlocks);
+    onAddBlock(updatedBlocks, blocks.find((block) => block.id === blockId), 0);
     setOpenPanelId(null);
+  };
+
+  const handleChange = (blockId, value, dataset) => {
+    if (dataset?.convertToType) {
+      const updatedBlocks = blocks.map(block => 
+        block.id === blockId 
+          ? { ...block, type: dataset.convertToType, text: value }
+          : block
+      );
+      onAddBlock(updatedBlocks, blocks.find((block) => block.id === blockId), 0);
+      return;
+    }
+    onTextChange(blockId, value);
   };
 
   const renderBlock = (block, isEditing, index) => {
@@ -202,7 +216,7 @@ function TargetEditor({
       text: block.text,
       isEditing,
       onChange: (e) => {
-        onTextChange(block.id, e.target.value);
+        handleChange(block.id, e.target.value, e.target.dataset);
       },
       onKeyDown: (e) => handleKeyDown(e, block, index),
       textareaRef: isEditing ? textareaRef : null,
@@ -220,6 +234,10 @@ function TargetEditor({
         return <H3Block {...props} />;
       case 'image':
         return <ImageBlock {...props} image={block.image} />;
+      case 'latex':
+        return <LaTeXBlock {...props} />;
+      case 'bullet':
+        return <BulletBlock {...props} />;
       default:
         return <ParagraphBlock {...props} />;
     }
@@ -271,60 +289,16 @@ function TargetEditor({
                       
                     </div>
                     {openPanelId === block.id && (
-                        <div 
-                          ref={panelRef}
-                          className='block-options-panel'
-                        >
-                          <button 
-                            className='panel-option'
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddBlock(index);
-                              setOpenPanelId(null);
-                            }}
-                          >
-                            Add new block
-                          </button>
-                          <div className='style-options'>
-                            <button 
-                              className='panel-option'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStyleChange(block.id, 'h1');
-                              }}
-                            >
-                              Heading 1
-                            </button>
-                            <button 
-                              className='panel-option'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStyleChange(block.id, 'h2');
-                              }}
-                            >
-                              Heading 2
-                            </button>
-                            <button 
-                              className='panel-option'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStyleChange(block.id, 'h3');
-                              }}
-                            >
-                              Heading 3
-                            </button>
-                            <button 
-                              className='panel-option'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStyleChange(block.id, 'paragraph');
-                              }}
-                            >
-                              Paragraph
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                      <BlockOptionsPanel
+                        panelRef={panelRef}
+                        blocks = {blocks}
+                        onAddBlock={handleAddBlock}
+                        onStyleChange={handleStyleChange}
+                        index={index}
+                        blockId={block.id}
+                        setOpenPanelId={setOpenPanelId}
+                      />
+                    )}
                     <div className='text-content'>
                       <div onClick={() => handleBlockClick(block.id)}>
                         {renderBlock(block, editingId === block.id, index)}

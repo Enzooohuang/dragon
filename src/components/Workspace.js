@@ -72,9 +72,12 @@ function Workspace() {
     const blocks = side === 'left' ? leftBlocks : rightBlocks;
 
     setBlocks(
-      blocks.map((block) =>
-        block.id === id ? { ...block, text: newText } : block
-      )
+      blocks.map((block) => {
+        if (block.id === id) {
+          return { ...block, text: newText };
+        }
+        return block;
+      })
     );
   };
 
