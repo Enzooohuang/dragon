@@ -102,6 +102,7 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }
                         width: '32px',
                         cursor: 'grab',
                         opacity: 0,
+                        zIndex: 2,
                       }}
                     />
                     {snapshot.isDragging && isDragging && (

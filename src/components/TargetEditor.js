@@ -15,6 +15,9 @@ function TargetEditor({
   const textareaRef = useRef(null);
   const [history, setHistory] = useState([]);
   const [currentHistoryIndex, setCurrentHistoryIndex] = useState(-1);
+  const [openPanelId, setOpenPanelId] = useState(null);
+  const panelRef = useRef(null);
+  const dragHandleRef = useRef(null);
 
   useEffect(() => {
     const animation = requestAnimationFrame(() => {
@@ -82,6 +85,32 @@ function TargetEditor({
       }
     }
   }, [editingBlock, editingId]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (openPanelId) {
+        // Check if click is inside panel or on the drag handle that opened the panel
+        const isClickInsidePanel = panelRef.current && panelRef.current.contains(event.target);
+        const isClickOnDragHandle = dragHandleRef.current && dragHandleRef.current.contains(event.target);
+        
+        // Only close if click is outside both panel and drag handle
+        if (!isClickInsidePanel && !isClickOnDragHandle) {
+          // Add small delay to prevent race conditions with click events
+          setTimeout(() => {
+            setOpenPanelId(null);
+          }, 0);
+        }
+      }
+    };
+
+    // Only attach listener if panel is open
+    if (openPanelId) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [openPanelId]);
 
   const handleAddBlock = (index, e) => {
     e?.stopPropagation();
@@ -154,6 +183,19 @@ function TargetEditor({
     }
   };
 
+  const handlePanelToggle = (e, blockId) => {
+    e.stopPropagation();
+    setOpenPanelId(openPanelId === blockId ? null : blockId);
+  };
+
+  const handleStyleChange = (blockId, newType) => {
+    const updatedBlocks = blocks.map(block => 
+      block.id === blockId ? { ...block, type: newType } : block
+    );
+    onAddBlock(updatedBlocks);
+    setOpenPanelId(null);
+  };
+
   const renderBlock = (block, isEditing, index) => {
     const type = getBlockType(block);
     const props = {
@@ -220,11 +262,69 @@ function TargetEditor({
                       <p className='block-index'>{index + 1}</p>
                       <div
                         {...provided.dragHandleProps}
-                        className='drag-handle'
+                        className='drag-handle target-editor-controls'
+                        onClick={(e) => handlePanelToggle(e, block.id)}
+                        ref={block.id === openPanelId ? dragHandleRef : null}
                       >
                         ⋮⋮
                       </div>
+                      
                     </div>
+                    {openPanelId === block.id && (
+                        <div 
+                          ref={panelRef}
+                          className='block-options-panel'
+                        >
+                          <button 
+                            className='panel-option'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddBlock(index);
+                              setOpenPanelId(null);
+                            }}
+                          >
+                            Add new block
+                          </button>
+                          <div className='style-options'>
+                            <button 
+                              className='panel-option'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStyleChange(block.id, 'h1');
+                              }}
+                            >
+                              Heading 1
+                            </button>
+                            <button 
+                              className='panel-option'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStyleChange(block.id, 'h2');
+                              }}
+                            >
+                              Heading 2
+                            </button>
+                            <button 
+                              className='panel-option'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStyleChange(block.id, 'h3');
+                              }}
+                            >
+                              Heading 3
+                            </button>
+                            <button 
+                              className='panel-option'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStyleChange(block.id, 'paragraph');
+                              }}
+                            >
+                              Paragraph
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     <div className='text-content'>
                       <div onClick={() => handleBlockClick(block.id)}>
                         {renderBlock(block, editingId === block.id, index)}
