@@ -226,15 +226,37 @@ export const LaTeXBlock = (props) => {
 
 // Update the BulletBlock component
 export const BulletBlock = (props) => {
-  const { text, isEditing, onChange, onKeyDown, ...otherProps } = props;
+  const { text, isEditing, onChange, onKeyDown, textareaRef, ...otherProps } = props;
+
+  useEffect(() => {
+    if (textareaRef && textareaRef.current) {
+      adjustHeight(textareaRef.current);
+    }
+  }, [text, textareaRef]);
   
   const getBulletLevel = (text) => {
     const match = text.match(/^[*-]+\s/);
     return match ? match[0].trim().length : 1;
   };
 
-  const level = getBulletLevel(text);
+  const getBulletSymbol = (level) => {
+    switch(level) {
+      case 1:
+        return '●'; // Solid circle
+      case 2:
+        return '○'; // Hollow circle
+      case 3:
+        return '■'; // Solid square
+      case 4:
+        return '□'; // Hollow square
+      case 5:
+        return '●'; // Back to solid circle
+      default:
+        return '●';
+    }
+  };
 
+  const level = getBulletLevel(text);
   const formattedText = text.replace(/^[*-]+\s/, '');
 
   const handleKeyDown = (e) => {
@@ -298,10 +320,11 @@ export const BulletBlock = (props) => {
   return (
     <BlockWrapper>
       <div className={`bullet-wrapper level-${level}`}>
-        <span className="bullet-point">•</span>
+        <span className="bullet-point">{getBulletSymbol(level)}</span>
         <TextareaBlock
           {...otherProps}
-          text={formattedText.replace(/^[*-]+\s/, '')}
+          textareaRef={textareaRef}
+          text={formattedText}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           className={`bullet-style indent-${level}`}

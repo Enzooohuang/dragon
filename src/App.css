@@ -739,7 +739,7 @@
 }
 
 .panel-option {
-  display: block;
+  display: flex;
   width: 100%;
   padding: 8px 16px;
   border: none;
@@ -749,7 +749,22 @@
   font-size: 14px;
   color: #333;
   transition: background-color 0.2s ease;
-  opacity: 1 !important;
+  align-items: center;
+  gap: 8px;
+}
+
+.option-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+}
+
+.panel-option:hover .option-icon {
+  opacity: 1;
+}
+
+.panel-option.active .option-icon {
+  opacity: 1;
 }
 
 .panel-option:hover {
@@ -793,13 +808,6 @@
   width: 100%;
 }
 
-.bullet-point {
-  padding: 4px 8px 0 0;
-  font-size: 1.2em;
-  line-height: 1.5;
-  color: #333;
-}
-
 .bullet-style {
   padding-left: 0 !important;
   text-indent: 0 !important;
@@ -840,11 +848,18 @@
 
 /* Update bullet point styles for better alignment */
 .bullet-point {
-  padding: 4px 8px 0 0;
+  padding: 2px 8px 0 0;
   font-size: 1.2em;
-  line-height: 1.5;
-  color: #333;
+  color: black;
   flex-shrink: 0;
+  font-family: "Segoe UI", Arial, sans-serif; /* Better symbol rendering */
+}
+
+/* Adjust size for square bullets */
+.level-3 .bullet-point,
+.level-4 .bullet-point {
+  font-size: 1em;
+  padding-top: 4px;
 }
 
 /* Ensure proper text alignment for all levels */
