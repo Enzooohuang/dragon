@@ -19,7 +19,7 @@ export function parseTextIntoBlocks(text, imageMap = {}, filename = '') {
       // If there was a previous block, add it
       if (currentBlock.trim()) {
         blocks.push({
-          id: String(blocks.length + 1),
+          id: filename + String(blocks.length + 1),
           text: currentBlock.trim(),
           filename: filename,
         });
@@ -30,7 +30,7 @@ export function parseTextIntoBlocks(text, imageMap = {}, filename = '') {
       const indentLevel = bulletMatch[1].length; // Count spaces before * or -
       const bulletText = bulletMatch[2];
       blocks.push({
-        id: String(blocks.length + 1),
+        id: filename + String(blocks.length + 1),
         text: '*'.repeat(Math.floor(indentLevel/2) + 1) + ' ' + bulletText, // Convert spaces to bullet level
         type: 'bullet',
         filename: filename,
@@ -39,7 +39,7 @@ export function parseTextIntoBlocks(text, imageMap = {}, filename = '') {
       // Empty line - add current block if exists
       if (currentBlock.trim()) {
         blocks.push({
-          id: String(blocks.length + 1),
+          id: filename + String(blocks.length + 1),
           text: currentBlock.trim(),
           filename: filename,
         });
@@ -54,7 +54,7 @@ export function parseTextIntoBlocks(text, imageMap = {}, filename = '') {
   // Add any remaining block
   if (currentBlock.trim()) {
     blocks.push({
-      id: String(blocks.length + 1),
+      id: filename + String(blocks.length + 1),
       text: currentBlock.trim(),
       filename: filename,
     });

@@ -1,6 +1,6 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
 import { useEffect, useState, useRef } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock } from './TextBlocks';
+import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock, EditableDivBlock } from './TextBlocks';
 import { getBlockType, createBlock, handleImageAndLatexBlockKeyDown, handleEnterKeyDown, handleBackspaceKeyDown, handleArrowKeyDown } from '../utils/blockUtils';
 import BlockOptionsPanel from './BlockOptionsPanel';
 
@@ -238,6 +238,8 @@ function TargetEditor({
         return <LaTeXBlock {...props} />;
       case 'bullet':
         return <BulletBlock {...props} />;
+      case 'div':
+        return <EditableDivBlock {...props} />;
       default:
         return <ParagraphBlock {...props} />;
     }

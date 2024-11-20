@@ -10,7 +10,6 @@ function Divider() {
         bottom: 0,
         width: '1px',
         backgroundColor: '#e0e0e0',
-        boxShadow: '1px 0 2px rgba(0, 0, 0, 0.05)',
         zIndex: 10,
         transform: 'translateX(-50%)',
         height: '100vh',

@@ -112,6 +112,15 @@ function BlockOptionsPanel({
                     setOpenPanelId(null);
                 }
             });
+            newOptions.push({ 
+                label: 'Add editable div', 
+                type: 'div',
+                icon: latexIcon,
+                onClick: (e) => {
+                    e.stopPropagation();
+                    onStyleChange(blockId, 'div');
+                }
+            });
         }
         setOptions(newOptions);
     }, [blockId, blocks, index, onAddBlock, onStyleChange, setOpenPanelId, block.type]);

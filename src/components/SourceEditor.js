@@ -1,11 +1,34 @@
 import { Droppable, Draggable } from 'react-beautiful-dnd';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock } from './TextBlocks';
 import { getBlockType } from '../utils/blockUtils';
-import logo from '../assets/logo.svg';
+import AIicon from '../assets/aiicon.svg';
+import axios from 'axios';
+import { parseTextIntoBlocks } from '../utils/textParser';
 
-function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }) {
+function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, mode, setChatBlocks }) {
   const [enabled, setEnabled] = useState(false);
+  const [message, setMessage] = useState('');
+  const textareaRef = useRef(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      const handleResize = () => {
+        requestAnimationFrame(() => {
+          adjustHeight(textarea);
+        });
+      };
+
+      adjustHeight(textarea);
+      window.addEventListener('resize', handleResize);
+
+      return () => {
+        window.removeEventListener('resize', handleResize);
+      };
+    }
+  }, [textareaRef]);
 
   useEffect(() => {
     const animation = requestAnimationFrame(() => {
@@ -49,19 +72,64 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }
     }
   };
 
+  // Adjust height only when text exceeds one line
+  const adjustHeight = (element) => {
+    if (element) {
+      element.style.height = '24px'; // Reset to one line
+      // Only adjust if content exceeds one line
+      const scrollHeight = element.scrollHeight - 16;
+      if (scrollHeight > 24) {
+        element.style.height = `${scrollHeight}px`;
+      }
+    }
+  };
+
+  const handleKeyDown = async (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      // Handle send message
+      if (message.trim()) {
+        // TODO: Handle sending message
+        const messageData = {
+          message: message,
+        }
+
+        const formattedMessage = "# Q: " + message;
+        const questionBlock = parseTextIntoBlocks(formattedMessage, {}, 'question');
+        setChatBlocks([...blocks, ...questionBlock]);
+
+        setIsLoading(true);
+        setMessage('');
+        try {
+          const response = await axios.post(
+            'http://127.0.0.1:8000/api/get-chat-response/',
+            messageData,
+            {
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            }
+          );
+
+          const replyText = response.data.ai_response;
+          const replyBlocks = parseTextIntoBlocks(replyText, {}, 'chat');
+
+          setChatBlocks([...blocks, ...questionBlock, ...replyBlocks]);
+          setIsLoading(false);
+
+        } catch (error) {
+          console.error('Error sending message:', error);
+        }
+      }
+    }
+  };
+
   if (!enabled) {
     return null;
   }
 
   return (
     <div className='split-screen editor source-editor'>
-      <div className='logo-container'>
-        <img
-          src={logo}
-          alt='Logo'
-          className='editor-logo'
-        />
-      </div>
       <Droppable
         droppableId='left'
         isDropDisabled={true}
@@ -137,6 +205,40 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename }
           </div>
         )}
       </Droppable>
+      {mode === 'chat' && (
+        <div className='source-chat-box'>
+          <div className='chat-form'>
+            <img
+              src={AIicon}
+              alt='AI'
+              className='chat-ai-icon'
+            />
+            <textarea
+              ref={textareaRef}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                adjustHeight(e.target);
+              }}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                isLoading ? 'Waiting for response...' : 'What do you want to know?'
+              }
+              className='chat-input'
+              rows={1}
+              disabled={isLoading}
+            />
+            {!isLoading && (
+              <select className='model-select'>
+                <option value="gpt-4">ChatGPT-4o</option>
+                <option value="gpt-3.5">ChatGPT-3.5</option>
+                <option value="claude">Claude-3.5</option>
+              </select>
+            )}
+            {isLoading && <div className='loading-spinner'></div>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

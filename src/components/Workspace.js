@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DragDropContext } from 'react-beautiful-dnd';
 import { useLocation } from 'react-router-dom';
 import SourceEditor from './SourceEditor';
@@ -7,23 +7,55 @@ import { parseTextIntoBlocks } from '../utils/textParser';
 import { createBlock } from '../utils/blockUtils';
 import ChatBox from './ChatBox';
 import Divider from './Divider';
+import logo from '../assets/logo.svg';
+import smartSearchIcon from '../assets/smartsearch.svg';
+import summaryIcon from '../assets/summary.svg';
+import highlightsIcon from '../assets/highlights.svg';
+import exportIcon from '../assets/export.svg';
+import shareIcon from '../assets/share.svg';
+import moreIcon from '../assets/more.svg';
+import collapseIcon from '../assets/collapse.svg';
+
+const BREAKPOINT_WIDTH = 1350; // Adjust this value based on your needs
 
 function Workspace() {
   const location = useLocation();
+  const [sourceBlocksMap, setSourceBlocksMap] = useState({'input': [], 'chat': []});
   const [leftBlocks, setLeftBlocks] = useState([]);
   const [rightBlocks, setRightBlocks] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [droppedBlocks, setDroppedBlocks] = useState([]);
   const [editingBlock, setEditingBlock] = useState(null);
+  const [mode, setMode] = useState('input');
+  const [showActionsDropdown, setShowActionsDropdown] = useState(false);
+  const [isNarrowScreen, setIsNarrowScreen] = useState(window.innerWidth < BREAKPOINT_WIDTH);
+  const actionsRef = useRef(null);
 
   useEffect(() => {
     // Use PDF response text if available, otherwise use default rawText
     const textToUse = location.state?.pdfResponse?.text;
     const imageMap = location.state?.pdfResponse?.images
     const filename = location.state?.filename;
-    const initialBlocks = parseTextIntoBlocks(textToUse, imageMap, filename);
-    setLeftBlocks(initialBlocks);
+    const initialBlocks = location.state?.pdfResponse ? parseTextIntoBlocks(textToUse, imageMap, filename) : [];
+    setSourceBlocksMap((prev) => ({...prev, 'input': initialBlocks}));
   }, [location.state]);
+
+  useEffect(() => {
+    if (sourceBlocksMap && sourceBlocksMap[mode]) {
+      setLeftBlocks(sourceBlocksMap[mode]);
+    }
+  }, [mode, sourceBlocksMap]);
+
+  useEffect(() => {
+    const checkWidth = () => {
+      setIsNarrowScreen(window.innerWidth < BREAKPOINT_WIDTH);
+    };
+
+    window.addEventListener('resize', checkWidth);
+    checkWidth(); // Initial check
+
+    return () => window.removeEventListener('resize', checkWidth);
+  }, []);
 
   const handleDragStart = () => {
     setIsDragging(true);
@@ -174,34 +206,122 @@ function Workspace() {
     }
   };
 
+  const setChatBlocks = (blocks) => {
+    setSourceBlocksMap((prev) => ({...prev, 'chat': blocks}));
+  };
+
+  const toggleMode = () => {
+    setMode(mode === 'input' ? 'chat' : 'input');
+  };
+
   return (
     <div className='App'>
       <DragDropContext
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <SourceEditor
-          blocks={leftBlocks}
-          onTextChange={(id, text) => handleTextChange(id, text, 'left')}
-          onAddBlock={addNewBlock}
-          isDragging={isDragging}
-        />
+        <div className='editor-container'>
+          <div className='logo-container'>
+            <img
+              src={logo}
+              alt='Logo'
+              className='editor-logo'
+            />
+            <div className="mode-toggle">
+              <div className={`mode-toggle-button ${mode === 'input' ? 'active' : ''}`} onClick={() => toggleMode()}>
+                Input
+              </div>
+              <div className={`mode-toggle-button ${mode === 'chat' ? 'active' : ''}`} onClick={() => toggleMode()}>
+                Chat
+              </div>
+            </div>
+            {isNarrowScreen ? (
+              <div className="actions-dropdown" ref={actionsRef}>
+                <button 
+                  className="dropdown-trigger"
+                  onClick={() => setShowActionsDropdown(!showActionsDropdown)}
+                >
+                  Actions ▼
+                </button>
+                {showActionsDropdown && (
+                  <div className="dropdown-menu">
+                    <button className='dropdown-item'>
+                      <img src={smartSearchIcon} alt='Smart Search' className='action-icon' />
+                      <span>Smart Search</span>
+                    </button>
+                    <button className='dropdown-item'>
+                      <img src={summaryIcon} alt='Summary' className='action-icon' />
+                      <span>Summary</span>
+                    </button>
+                    <button className='dropdown-item'>
+                      <img src={highlightsIcon} alt='Highlight' className='action-icon' />
+                      <span>Highlight</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className='editor-actions'>
+                <button className='action-button'>
+                  <img src={smartSearchIcon} alt='Smart Search' className='action-icon' />
+                  <span>Smart Search</span>
+                </button>
+                <button className='action-button'>
+                  <img src={summaryIcon} alt='Summary' className='action-icon' />
+                  <span>Summary</span>
+                </button>
+                <button className='action-button'>
+                  <img src={highlightsIcon} alt='Highlight' className='action-icon highlight-icon' />
+                  <span>Highlight</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <SourceEditor
+            blocks={leftBlocks}
+            onTextChange={(id, text) => handleTextChange(id, text, 'left')}
+            onAddBlock={addNewBlock}
+            isDragging={isDragging}
+            mode={mode}
+            setChatBlocks={setChatBlocks}
+          />
+        </div>
         <Divider />
-        <TargetEditor
-          blocks={rightBlocks}
-          onTextChange={(id, text) => handleTextChange(id, text, 'right')}
-          onAddBlock={addNewBlock}
-          onEditBlock={setEditingBlock}
-          editingBlock={editingBlock}
-        />
-        <ChatBox
-          droppedBlocks={droppedBlocks}
-          onRemoveBlock={handleRemoveBlock}
-          editingBlock={editingBlock}
-          onClearEditingBlock={handleClearEditingBlock}
-          onUpdateBlocks={handleUpdateBlocks}
-          rightBlocks={rightBlocks}
-        />
+        <div className='target-container'>
+          <div className='target-header'>
+            <img src={collapseIcon} alt='Collapse' className='collapse-icon' />
+            <div className='file-name'>
+              Personal Folder / {rightBlocks && rightBlocks.length > 0 && rightBlocks[0].type === 'h1' && rightBlocks[0].text.split('\n')[0] !== '' ? rightBlocks[0].text.split('\n')[0].substring(0, 20) : 'Untitled Document'}
+            </div>
+            <div className='header-actions'>
+              <button className='header-action-button'>
+                <img src={exportIcon} alt="Export" className="header-icon" />
+              </button>
+              <button className='header-action-button'>
+                <img src={shareIcon} alt="Share" className="header-icon" />
+              </button>
+              <button className='header-action-button'>
+                <img src={moreIcon} alt="More" className="header-icon" />
+              </button>
+            </div>
+          </div>
+          <TargetEditor
+            blocks={rightBlocks}
+            onTextChange={(id, text) => handleTextChange(id, text, 'right')}
+            onAddBlock={addNewBlock}
+            onEditBlock={setEditingBlock}
+            editingBlock={editingBlock}
+          />
+          <ChatBox
+            droppedBlocks={droppedBlocks}
+            onRemoveBlock={handleRemoveBlock}
+            editingBlock={editingBlock}
+            onClearEditingBlock={handleClearEditingBlock}
+            onUpdateBlocks={handleUpdateBlocks}
+            leftBlocks={leftBlocks}
+            rightBlocks={rightBlocks}
+          />
+        </div>
       </DragDropContext>
     </div>
   );

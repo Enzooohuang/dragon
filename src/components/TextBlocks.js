@@ -334,3 +334,44 @@ export const BulletBlock = (props) => {
     </BlockWrapper>
   );
 };
+
+export const EditableDivBlock = ({ text, className, onChange, onKeyDown, isEditing, status = 'accepted', id, ...props }) => {
+  const divRef = useRef(null);
+  const [statusStyle, setStatusStyle] = useState('');
+
+  // Handle status styling
+  useEffect(() => {
+    if (status === 'pending') {
+      setStatusStyle('pending');
+    } else if (status === 'old') {
+      setStatusStyle('old');
+    } else {
+      setStatusStyle('');
+    }
+  }, [status]);
+
+  const handleInput = (e) => {
+    // Get the content from the div
+    const newText = e.currentTarget.innerText;
+    onChange({ target: { value: newText } });
+  };
+
+  return (
+    <BlockWrapper>
+      <div
+        {...props}
+        ref={divRef}
+        data-block-id={id}
+        className={`editable-div ${className || ''} ${statusStyle}`}
+        contentEditable={isEditing}
+        onInput={handleInput}
+        onKeyDown={onKeyDown}
+        suppressContentEditableWarning={true}
+      >
+        {text}
+      </div>
+    </BlockWrapper>
+  );
+};
+
+

@@ -13,6 +13,7 @@ function ChatBox({
   editingBlock,
   onClearEditingBlock,
   onUpdateBlocks,
+  leftBlocks,
   rightBlocks,
 }) {
   const [message, setMessage] = useState('');
@@ -225,7 +226,7 @@ function ChatBox({
                   alt='upload'
                   className='upload-icon'
                 />
-                <span>{block.filename} - Block {block.id}</span>
+                <span>{block.filename} - Block {leftBlocks.findIndex((lb) => lb.id === block.id) + 1}</span>
                 <button
                   className='remove-block'
                   onClick={() => onRemoveBlock(block.id)}
@@ -263,12 +264,19 @@ function ChatBox({
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder={
-                    isLoading ? 'Waiting for response...' : 'Say something...'
+                    isLoading ? 'Waiting for response...' : 'What do you want to deliver?'
                   }
                   className='chat-input'
                   rows={1}
                   disabled={isLoading}
                 />
+                {!isLoading && (
+                  <select className='model-select'>
+                    <option value="gpt-4">ChatGPT-4o</option>
+                    <option value="gpt-3.5">ChatGPT-3.5</option>
+                    <option value="claude-3.5">Claude-3.5</option>
+                  </select>
+                )}
                 {isLoading && <div className='loading-spinner'></div>}
               </div>
               {provided.placeholder}

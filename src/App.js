@@ -48,6 +48,15 @@ function App() {
           {isUploading ? 'Uploading...' : 'Upload PDF'}
         </label>
       </div>
+      <div className='upload-section'>
+        <button
+          type="button"
+          onClick={() => navigate('/workspace')}
+          className='upload-button'
+        >
+          Got to Workspace
+        </button>
+      </div>
     </div>
   );
 }
