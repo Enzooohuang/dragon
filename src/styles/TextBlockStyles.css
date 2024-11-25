@@ -1,0 +1,41 @@
+.editable-div {
+  display: flex;
+  padding-top: 5px;
+  outline: none;
+  min-width: 100%;
+}
+
+.editable-div [data-slate-editor] {
+  width: 100%;
+  min-height: 1em;
+  outline: none;
+}
+
+.editable-div [data-slate-placeholder] {
+  color: gray;
+  pointer-events: none;
+  user-select: none;
+}
+
+.h1 {
+  min-height: 24px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.h2 {
+  min-height: 20px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.h3 {
+  min-height: 16px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.paragraph {
+  min-height: 15px;
+  font-size: 15px;
+}

@@ -1,0 +1,126 @@
+.split-screen {
+  @apply flex-1 overflow-y-auto overflow-x-hidden bg-white relative min-w-0;
+}
+
+
+.source-editor {
+    @apply pl-2 pr-2;
+  }
+
+.text-blocks {
+  @apply flex flex-col mb-0 gap-0 px-5 py-2.5 pb-20 min-w-0;
+}
+
+.block {
+  @apply flex gap-2.5 py-0.5 relative min-h-[32px] min-w-0;
+}
+
+.block:hover {
+  @apply bg-gray-50 rounded transition-colors duration-200 py-0.5;
+}
+
+.drag-handle {
+  @apply absolute left-0 top-0 flex items-center cursor-grab w-6 justify-center text-xl 
+    translate-x-[15px] translate-y-[5px];
+}
+
+.block.clone {
+  @apply bg-white shadow-md border border-gray-200;
+}
+
+.block-controls {
+  @apply absolute flex items-center flex-col opacity-60 w-8 transition-opacity duration-200 h-6 z-[1];
+}
+
+.block-index {
+  @apply flex items-center justify-end bg-none border-none text-gray-600 opacity-100 text-xs leading-none 
+    translate-x-[6px] translate-y-0;
+}
+
+.text-content {
+  @apply flex-1 font-sans leading-normal pl-10 flex h-auto min-h-0 items-start min-w-0 overflow-hidden;
+}
+
+.text-content > div {
+  @apply w-full flex h-auto min-h-0 min-w-0;
+}
+
+.text-content h1 {
+  @apply text-2xl m-0 p-0 leading-normal;
+}
+
+.text-content h2 {
+  @apply text-xl m-0 p-0 leading-normal;
+}
+
+.text-content h3 {
+  @apply text-lg m-0 p-0 leading-normal;
+}
+
+.block .drag-handle {
+  @apply flex items-center;
+}
+
+.block.clone {
+  @apply bg-white shadow-lg pointer-events-none opacity-90;
+}
+
+.dragging-clone {
+  @apply bg-transparent h-8 flex items-center fixed z-[1000] w-full;
+}
+
+.clone-text-content {
+  @apply pl-[60px] flex items-center h-8 leading-8 w-full overflow-hidden;
+}
+
+.clone-text-content .block-content {
+  @apply w-full overflow-hidden;
+}
+
+.clone-text-content .editable-textarea {
+  @apply whitespace-nowrap overflow-hidden text-ellipsis h-8 leading-8 p-0 w-full;
+}
+
+.dragging-clone .drag-handle {
+  @apply h-8 flex items-center opacity-100;
+}
+
+.source-chat-box {
+  @apply fixed bottom-0 left-0 w-[calc(50%-95px)] min-h-[40px] rounded-lg p-2 px-4 flex items-start 
+    bg-gray-50 shadow-md mx-[30px] mb-2.5 transition-colors duration-200 z-[1000] min-w-0;
+}
+
+.chat-form {
+  @apply flex items-start gap-2.5 w-full min-w-0;
+}
+
+.chat-ai-icon {
+  @apply w-5 h-5 mt-2;
+}
+
+.chat-input {
+  @apply font-sans flex-1 py-2 px-0 border-none text-base outline-none bg-transparent resize-none 
+    min-h-[24px] h-auto whitespace-pre-wrap break-words leading-normal min-w-0 overflow-hidden;
+}
+
+.chat-input:disabled {
+  @apply cursor-not-allowed text-gray-600;
+}
+
+.model-select {
+  @apply py-2 px-1 border-none bg-transparent text-gray-700 text-sm cursor-pointer outline-none mt-0.5 min-w-[40px];
+}
+
+.loading-spinner {
+  @apply w-5 h-5 border-2 border-gray-200 border-t-blue-500 rounded-full mt-2;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+} 

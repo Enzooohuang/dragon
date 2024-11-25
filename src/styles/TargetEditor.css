@@ -1,0 +1,8 @@
+.split-screen {
+    @apply flex-1 overflow-y-auto overflow-x-hidden bg-white relative min-w-0;
+  }
+
+.target-editor {
+  @apply pl-2 pr-2;
+}
+

@@ -1,6 +1,10 @@
 .App {
   display: flex;
   height: 100vh;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 .split-screen {
@@ -86,7 +90,7 @@
 .block.dragging {
   background-color: #f8f9fa;
   opacity: 0.8;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .text-blocks.dragging-over {
@@ -240,11 +244,11 @@
   z-index: 1;
 }
 
-.target-editor-controls{
+.target-editor-controls {
   opacity: 0;
 }
 
-.block:hover .block-controls .target-editor-controls{
+.block:hover .block-controls .target-editor-controls {
   opacity: 1;
 }
 
@@ -394,7 +398,7 @@
   align-items: center;
   height: 32px !important;
   line-height: 32px !important;
-  width:  100%;
+  width: 100%;
   overflow: hidden;
 }
 
@@ -412,7 +416,6 @@
   padding: 0 !important;
   width: 100%;
 }
-
 
 .dragging-clone .drag-handle {
   height: 32px;
@@ -440,7 +443,7 @@
   font-size: 14px;
   color: #666;
   white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 3px;
@@ -499,7 +502,7 @@
   padding: 10px;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   z-index: 1003;
 }
 
@@ -540,7 +543,6 @@
   text-decoration: line-through;
 }
 
-
 .editable-textarea::placeholder {
   color: #999;
   opacity: 1;
@@ -571,8 +573,12 @@
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .editor-logo {
@@ -604,13 +610,13 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .start-button:hover {
   background-color: #0056b3;
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .image-block {
@@ -652,13 +658,13 @@
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .upload-button:hover {
   background-color: #218838;
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .upload-button:disabled {
@@ -685,7 +691,7 @@
   top: 0;
   background: white;
   border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   padding: 8px 0;
   min-width: 160px;
   z-index: 1002;
@@ -809,23 +815,23 @@
 }
 
 /* Add styles for bullet point indentation levels */
-.bullet-wrapper.level-1 {
+.bullet-wrapper.level-0 {
   padding-left: 0;
 }
 
-.bullet-wrapper.level-2 {
+.bullet-wrapper.level-1 {
   padding-left: 24px;
 }
 
-.bullet-wrapper.level-3 {
+.bullet-wrapper.level-2 {
   padding-left: 48px;
 }
 
-.bullet-wrapper.level-4 {
+.bullet-wrapper.level-3 {
   padding-left: 72px;
 }
 
-.bullet-wrapper.level-5 {
+.bullet-wrapper.level-4 {
   padding-left: 96px;
 }
 
@@ -835,7 +841,7 @@
   font-size: 1.2em;
   color: black;
   flex-shrink: 0;
-  font-family: "Segoe UI", Arial, sans-serif; /* Better symbol rendering */
+  font-family: 'Segoe UI', Arial, sans-serif; /* Better symbol rendering */
 }
 
 /* Adjust size for square bullets */
@@ -877,7 +883,6 @@
   flex: 1;
   overflow-y: auto;
 }
-
 
 .mode-toggle {
   display: flex;
@@ -1029,7 +1034,7 @@
   right: 0;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   padding: 8px 0;
   z-index: 1000;
   min-width: 200px;
@@ -1108,4 +1113,45 @@
 .collapse-icon {
   width: 24px;
   height: 24px;
+}
+
+/* Make editors independently selectable */
+.source-editor {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.target-editor {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Make UI controls unselectable */
+.block-controls,
+.drag-handle,
+.block-index,
+.block-options-panel,
+.logo-container,
+.target-header,
+.mode-toggle,
+.editor-actions,
+.chat-box {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+/* Only allow selection in text content */
+.text-content {
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
 }

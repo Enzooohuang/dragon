@@ -1,16 +1,42 @@
-import { Droppable, Draggable } from 'react-beautiful-dnd';
-import { useEffect, useState, useRef } from 'react';
-import { H1Block, H2Block, H3Block, ParagraphBlock, ImageBlock, LaTeXBlock, BulletBlock } from './TextBlocks';
-import { getBlockType } from '../utils/blockUtils';
+import { Droppable, Draggable, DraggableProvided, DraggableStateSnapshot, DroppableProvided } from 'react-beautiful-dnd';
+import { useEffect, useState, useRef, ChangeEvent, KeyboardEvent } from 'react';
+import { ImageBlock, LaTeXBlock, BulletBlock, RichTextBlock } from './editor/TextBlocks';
+import { BlockType } from '../enums/BlockType';
 import AIicon from '../assets/aiicon.svg';
 import axios from 'axios';
 import { parseTextIntoBlocks } from '../utils/textParser';
+import { DroppableId } from '../enums/DroppableId';
+import { BlockInfo } from '../classes/BlockInfo';
+import '../styles/SourceEditor.css';
+import { Editables } from './editor/Editables';
 
-function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, mode, setChatBlocks }) {
-  const [enabled, setEnabled] = useState(false);
-  const [message, setMessage] = useState('');
-  const textareaRef = useRef(null);
-  const [isLoading, setIsLoading] = useState(false);
+interface SourceEditorProps {
+  blocks: BlockInfo[];
+  isDragging: boolean;
+  filename?: string;
+  mode: 'input' | 'chat';
+  setChatBlocks: (blocks: BlockInfo[]) => void;
+}
+
+interface BlockProps {
+  editable: boolean;
+  block: BlockInfo;
+}
+
+function SourceEditor({ blocks, isDragging, filename, mode, setChatBlocks }: SourceEditorProps): JSX.Element {
+  return (
+    <div className="split-screen editor source-editor">
+      <Editables blocks={blocks} editable={false} />
+    </div>
+  );
+}
+
+function SourceEditorOld({ blocks, isDragging, filename, mode, setChatBlocks }: SourceEditorProps): JSX.Element {
+  const [enabled, setEnabled] = useState<boolean>(false);
+  const [message, setMessage] = useState<string>('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const textBlocksRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -41,42 +67,29 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
     };
   }, []);
 
-  const renderBlock = (block, isClone = false) => {
-    const type = getBlockType(block);
-    const displayText =
-      isClone && block.text.length > 30
-        ? block.text.substring(0, 30) + '...'
-        : block.text;
+  const renderBlock = (block: BlockInfo, isClone: boolean = false): JSX.Element => {
+    console.log(block);
 
-    const props = {
-      text: displayText,
-      isEditing: false,
-      type: block.type,
+    const props: BlockProps = {
+      editable: false,
+      block,
     };
 
-    switch (type) {
-      case 'h1':
-        return <H1Block {...props} />;
-      case 'h2':
-        return <H2Block {...props} />;
-      case 'h3':
-        return <H3Block {...props} />;
-      case 'image':
-        return <ImageBlock {...props} image={block.image} />;
-      case 'latex':
+    switch (block.type) {
+      case BlockType.IMAGE:
+        return <ImageBlock {...props} />;
+      case BlockType.FORMULA:
         return <LaTeXBlock {...props} />;
-      case 'bullet':
+      case BlockType.BULLET:
         return <BulletBlock {...props} />;
       default:
-        return <ParagraphBlock {...props} />;
+        return <RichTextBlock {...props} />;
     }
   };
 
-  // Adjust height only when text exceeds one line
-  const adjustHeight = (element) => {
+  const adjustHeight = (element: HTMLTextAreaElement): void => {
     if (element) {
-      element.style.height = '24px'; // Reset to one line
-      // Only adjust if content exceeds one line
+      element.style.height = '24px';
       const scrollHeight = element.scrollHeight - 16;
       if (scrollHeight > 24) {
         element.style.height = `${scrollHeight}px`;
@@ -84,24 +97,22 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
     }
   };
 
-  const handleKeyDown = async (e) => {
+  const handleKeyDown = async (e: KeyboardEvent<HTMLTextAreaElement>): Promise<void> => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      // Handle send message
       if (message.trim()) {
-        // TODO: Handle sending message
         const messageData = {
           message: message,
-        }
+        };
 
-        const formattedMessage = "# Q: " + message;
+        const formattedMessage = '# Q: ' + message;
         const questionBlock = parseTextIntoBlocks(formattedMessage, {}, 'question');
         setChatBlocks([...blocks, ...questionBlock]);
 
         setIsLoading(true);
         setMessage('');
         try {
-          const response = await axios.post(
+          const response = await axios.post<{ ai_response: string }>(
             'http://127.0.0.1:8000/api/get-chat-response/',
             messageData,
             {
@@ -116,7 +127,6 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
 
           setChatBlocks([...blocks, ...questionBlock, ...replyBlocks]);
           setIsLoading(false);
-
         } catch (error) {
           console.error('Error sending message:', error);
         }
@@ -125,40 +135,24 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
   };
 
   if (!enabled) {
-    return null;
+    return <div></div>;
   }
 
   return (
-    <div className='split-screen editor source-editor'>
-      <Droppable
-        droppableId='left'
-        isDropDisabled={true}
-        type='BLOCK'
-      >
-        {(provided) => (
-          <div
-            ref={provided.innerRef}
-            {...provided.droppableProps}
-            className='text-blocks'
-          >
+    <div className="split-screen editor source-editor">
+      <Droppable droppableId={DroppableId.LEFT} isDropDisabled={true} type="BLOCK">
+        {(provided: DroppableProvided) => (
+          <div ref={provided.innerRef} {...provided.droppableProps} className="text-blocks">
             {blocks.map((block, index) => (
-              <Draggable
-                key={block.id}
-                draggableId={block.id}
-                index={index}
-              >
-                {(provided, snapshot) => (
+              <Draggable key={block.id} draggableId={block.id} index={index}>
+                {(provided: DraggableProvided, snapshot: DraggableStateSnapshot) => (
                   <div style={{ position: 'relative' }}>
-                    <div className='block'>
-                      <div className='block-controls'>
-                        <p className='block-index'>{index + 1}</p>
-                        <div
-                          className='drag-handle'
-                        >
-                          ⋮⋮
-                        </div>
+                    <div className="block">
+                      <div className="block-controls">
+                        <p className="block-index">{index + 1}</p>
+                        <div className="drag-handle">⋮⋮</div>
                       </div>
-                      <div className='text-content'>{renderBlock(block)}</div>
+                      <div className="text-content">{renderBlock(block)}</div>
                     </div>
                     <div
                       ref={provided.innerRef}
@@ -183,18 +177,12 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
                         style={{
                           ...provided.draggableProps.style,
                         }}
-                        className='dragging-clone'
+                        className="dragging-clone"
                       >
-                        <div className='block-controls'>
-                          <div
-                            className='drag-handle'
-                          >
-                            ⋮⋮
+                        <div className="block-controls">
+                          <div className="drag-handle">⋮⋮</div>
                         </div>
-                      </div>
-                        <div className='clone-text-content'>
-                          {renderBlock(block, true)}
-                        </div>
+                        <div className="clone-text-content">{renderBlock(block, true)}</div>
                       </div>
                     )}
                   </div>
@@ -206,36 +194,30 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
         )}
       </Droppable>
       {mode === 'chat' && (
-        <div className='source-chat-box'>
-          <div className='chat-form'>
-            <img
-              src={AIicon}
-              alt='AI'
-              className='chat-ai-icon'
-            />
+        <div className="source-chat-box">
+          <div className="chat-form">
+            <img src={AIicon} alt="AI" className="chat-ai-icon" />
             <textarea
               ref={textareaRef}
               value={message}
-              onChange={(e) => {
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
                 setMessage(e.target.value);
                 adjustHeight(e.target);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={
-                isLoading ? 'Waiting for response...' : 'What do you want to know?'
-              }
-              className='chat-input'
+              placeholder={isLoading ? 'Waiting for response...' : 'What do you want to know?'}
+              className="chat-input"
               rows={1}
               disabled={isLoading}
             />
             {!isLoading && (
-              <select className='model-select'>
+              <select className="model-select">
                 <option value="gpt-4">ChatGPT-4o</option>
                 <option value="gpt-3.5">ChatGPT-3.5</option>
                 <option value="claude">Claude-3.5</option>
               </select>
             )}
-            {isLoading && <div className='loading-spinner'></div>}
+            {isLoading && <div className="loading-spinner"></div>}
           </div>
         </div>
       )}
@@ -243,4 +225,4 @@ function SourceEditor({ blocks, onTextChange, onAddBlock, isDragging, filename, 
   );
 }
 
-export default SourceEditor;
+export default SourceEditor; 
