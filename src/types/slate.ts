@@ -1,7 +1,7 @@
-import { BaseEditor } from 'slate';
+import { BaseEditor, Element as SlateElement } from 'slate';
 import { ReactEditor } from 'slate-react';
 import { HistoryEditor } from 'slate-history';
-import { BlockInfo } from '../classes/BlockInfo';
+import { BlockInfo, BulletBlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 
 export type CustomEditor = BaseEditor & ReactEditor & HistoryEditor;
@@ -19,6 +19,8 @@ export interface CustomElement {
   block: BlockInfo;
   children: CustomText[];
   editable: boolean;
+  showDropIndicator: boolean;
+  index: number;
 }
 
 declare module 'slate' {
@@ -28,3 +30,20 @@ declare module 'slate' {
     Text: CustomText;
   }
 } 
+
+export type MarkFormat = 'bold' | 'italic' | 'underline' | 'code';
+export type BlockFormat = BlockType;
+
+export function isBulletElement(node: any): node is {
+    type: BlockType.BULLET;
+    block: BulletBlockInfo;
+} {
+    console.log('node', node);
+    return (
+        SlateElement.isElement(node) &&
+        'type' in node &&
+        node.type === BlockType.BULLET &&
+        'block' in node &&
+        node.block instanceof BulletBlockInfo
+    );
+}

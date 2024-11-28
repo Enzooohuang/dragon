@@ -1,10 +1,9 @@
 import React from 'react';
 import { RenderLeafProps } from 'slate-react';
-import { CustomText } from '../../types/slate';
 
 const Leaf = ({ attributes, children, leaf }: RenderLeafProps): JSX.Element => {
   if (leaf.bold) {
-    children = <strong>{children}</strong>;
+    children = <span className="font-bold">{children}</span>;
   }
   if (leaf.code) {
     children = <code>{children}</code>;

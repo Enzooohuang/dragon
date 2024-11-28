@@ -8,23 +8,14 @@ import latexIcon from '../assets/latex.svg';
 import addRowIcon from '../assets/addrow.svg';
 import bulletpointIcon from '../assets/bulletpoint.svg';
 import { BlockType } from '../enums/BlockType';
-
-interface Block {
-  id: string;
-  type: BlockType;
-  text?: string;
-  block: {
-    children: Array<{ text: string }>;
-  };
-}
+import { BlockFormat } from '../types/slate';
+import { BlockInfo } from '../classes/BlockInfo';
 
 interface BlockOptionsPanelProps {
   panelRef: RefObject<HTMLDivElement>;
-  blocks: Block[];
-  onAddBlock: (index: number, e?: MouseEvent) => void;
-  onStyleChange: (blockId: string, newType: BlockType) => void;
-  index: number;
-  blockId: string;
+  block: BlockInfo;
+  onAddBlock: (e: MouseEvent) => void;
+  onStyleChange: (newFormat: BlockFormat) => void;
   setOpenPanelId: (id: string | null) => void;
 }
 
@@ -37,19 +28,14 @@ interface Option {
 
 function BlockOptionsPanel({
   panelRef,
-  blocks,
+  block,
   onAddBlock,
   onStyleChange,
-  index,
-  blockId,
   setOpenPanelId,
 }: BlockOptionsPanelProps): JSX.Element {
   const [options, setOptions] = useState<Option[]>([]);
-  const block = blocks.find(block => block.id === blockId);
 
   useEffect(() => {
-    if (!block) return;
-
     let newOptions: Option[] = [];
     if (block.type === BlockType.IMAGE) {
       newOptions.push({
@@ -81,7 +67,7 @@ function BlockOptionsPanel({
           icon: h1Icon,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
-            onStyleChange(blockId, BlockType.H1);
+            onStyleChange(BlockType.H1);
           },
         },
         {
@@ -90,7 +76,7 @@ function BlockOptionsPanel({
           icon: h2Icon,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
-            onStyleChange(blockId, BlockType.H2);
+            onStyleChange(BlockType.H2);
           },
         },
         {
@@ -99,7 +85,7 @@ function BlockOptionsPanel({
           icon: h3Icon,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
-            onStyleChange(blockId, BlockType.H3);
+            onStyleChange(BlockType.H3);
           },
         },
         {
@@ -108,7 +94,7 @@ function BlockOptionsPanel({
           icon: bulletpointIcon,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
-            onStyleChange(blockId, BlockType.BULLET);
+            onStyleChange(BlockType.BULLET);
           },
         },
         {
@@ -117,7 +103,7 @@ function BlockOptionsPanel({
           icon: paragraphIcon,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
-            onStyleChange(blockId, BlockType.PARAGRAPH);
+            onStyleChange(BlockType.PARAGRAPH);
           },
         },
         {
@@ -143,7 +129,7 @@ function BlockOptionsPanel({
       ];
     }
     setOptions(newOptions);
-  }, [blockId, blocks, index, onAddBlock, onStyleChange, setOpenPanelId, block?.type]);
+  }, [onAddBlock, onStyleChange, setOpenPanelId, block.type, block]);
 
   if (!block) return <div style={{ display: 'none' }} />;
 
@@ -153,7 +139,7 @@ function BlockOptionsPanel({
         className="panel-option"
         onClick={(e: MouseEvent) => {
           e.stopPropagation();
-          onAddBlock(index);
+          onAddBlock(e);
           setOpenPanelId(null);
         }}
       >

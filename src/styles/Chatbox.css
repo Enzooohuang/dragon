@@ -1,0 +1,47 @@
+.chat-container {
+    @apply flex flex-col;
+    max-height: 100%;
+}
+
+.chat-header {
+    @apply flex items-center px-5 py-3 border-b border-gray-200;
+}
+
+.chat-title {
+    @apply text-sm font-medium text-gray-700;
+}
+
+.chat-content {
+    @apply p-5 flex flex-col gap-3;
+}
+
+.chat-message {
+    @apply flex gap-3;
+}
+
+.chat-message-content {
+    @apply flex-1 p-3 bg-gray-100 rounded-lg;
+}
+
+.chat-input-container {
+    @apply p-5 border-t border-gray-200;
+}
+
+.chat-input {
+    @apply w-full px-2 py-1 border border-gray-200 rounded-md text-sm resize-none
+    focus:outline-none focus:border-gray-500;
+    position: relative;
+}
+
+[contenteditable].chat-input:empty:before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  cursor: text;
+  position: absolute;
+  font-size: 0.875rem;
+}
+
+.drag-over {
+  background-color: #f3f4f6;
+  border-color: #6b7280;
+}

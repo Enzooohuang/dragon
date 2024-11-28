@@ -5,6 +5,8 @@ import '../../styles/TextBlockStyles.css';
 import { handleBulletBlockKeyDown } from '../../utils/blockUtils';
 // import { Block } from './Editor';
 import { BlockType } from '../../enums/BlockType';
+import { BulletBlockInfo } from '../../classes/BlockInfo';
+import { CustomElement } from '../../types/slate';
 
 interface BlockWrapperProps {
   children: React.ReactNode;
@@ -76,44 +78,33 @@ export const LaTeXBlock = (props: BlockProps): JSX.Element => {
   );
 };
 
-export const BulletBlock = ({ block, editable, isEditing, onKeyDown, onStyleChange }: BlockProps): JSX.Element => {
-  const [level, setLevel] = useState<number>(block.level || 0);
+interface BulletBlockProps {
+  element: CustomElement;
+  children: React.ReactNode;
+}
 
-  const onBulletKeyDown = (e: KeyboardEvent<HTMLDivElement>, selection: Selection | null) => {
-    if (
-      e.key === 'Tab' ||
-      (e.key === 'Backspace' && window.getSelection()?.getRangeAt(0).startOffset === 0)
-    ) {
-      handleBulletBlockKeyDown(e, block, setLevel, onStyleChange);
-    }
-    onKeyDown?.(e);
-  };
+export const BulletBlock: React.FC<BulletBlockProps> = ({ element, children }) => {
+  const indentLevel = (element.block as BulletBlockInfo).level || 0;
+  const indentClass = `ml-${indentLevel * 4}`;
 
   const getBulletSymbol = (level: number): string => {
-    if (level % 4 === 0) {
-      return '●';
-    } else if (level % 4 === 1) {
-      return '○';
-    } else if (level % 4 === 2) {
-      return '■';
-    } else {
-      return '□';
-    }
+    if (level % 4 === 0) return '●';
+    if (level % 4 === 1) return '○';
+    if (level % 4 === 2) return '■';
+    return '□';
   };
 
   return (
-    <BlockWrapper>
-      <div className={`bullet-wrapper level-${level}`}>
-        <span className="bullet-point">{getBulletSymbol(level)}</span>
-        <div 
-        //   block={block} 
-        //   onKeyDown={onBulletKeyDown} 
-        //   editable={editable} 
-        //   isEditing={isEditing} 
-        //   className={`${block.type}`} 
-        />
-      </div>
-    </BlockWrapper>
+    <div className={`flex items-start ${indentClass} w-full`}>
+      <span 
+        contentEditable={false} 
+        suppressContentEditableWarning 
+        className="mr-2 select-none text-[10px] mt-1.5 flex-shrink-0"
+      >
+        {getBulletSymbol(indentLevel)}
+      </span>
+      {children}
+    </div>
   );
 };
 

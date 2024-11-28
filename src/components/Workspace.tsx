@@ -164,6 +164,7 @@ function Workspace(): JSX.Element {
   };
 
   const onUpdateBlocks = (blocks: BlockInfo[]): void => {
+    console.log(blocks.length);
     setRightBlocks(blocks);
   };
 
@@ -235,7 +236,6 @@ function Workspace(): JSX.Element {
 
   return (
     <div className="App" ref={workspaceRef}>
-      <DragDropContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="editor-container">
           <div className="logo-container">
             <img src={logo} alt="Logo" className="editor-logo" />
@@ -303,7 +303,7 @@ function Workspace(): JSX.Element {
           />
         </div>
         <Divider />
-        <div className="target-container">
+        <div className="editor-container">
           <div className="target-header">
             <img src={collapseIcon} alt="Collapse" className="collapse-icon" />
             <div className="file-name">
@@ -335,17 +335,7 @@ function Workspace(): JSX.Element {
             editingBlock={editingBlock}
             onUpdateBlocks={onUpdateBlocks}
           />
-          <ChatBox
-            droppedBlocks={droppedBlocks}
-            onRemoveBlock={handleRemoveBlock}
-            editingBlock={editingBlock}
-            onClearEditingBlock={handleClearEditingBlock}
-            onUpdateBlocks={handleUpdateBlocks}
-            leftBlocks={leftBlocks}
-            rightBlocks={rightBlocks}
-          />
         </div>
-      </DragDropContext>
     </div>
   );
 }

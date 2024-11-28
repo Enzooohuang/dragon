@@ -19,10 +19,6 @@
   @apply bg-gray-50 rounded transition-colors duration-200 py-0.5;
 }
 
-.drag-handle {
-  @apply absolute left-0 top-0 flex items-center cursor-grab w-6 justify-center text-xl 
-    translate-x-[15px] translate-y-[5px];
-}
 
 .block.clone {
   @apply bg-white shadow-md border border-gray-200;
@@ -57,10 +53,6 @@
   @apply text-lg m-0 p-0 leading-normal;
 }
 
-.block .drag-handle {
-  @apply flex items-center;
-}
-
 .block.clone {
   @apply bg-white shadow-lg pointer-events-none opacity-90;
 }
@@ -79,10 +71,6 @@
 
 .clone-text-content .editable-textarea {
   @apply whitespace-nowrap overflow-hidden text-ellipsis h-8 leading-8 p-0 w-full;
-}
-
-.dragging-clone .drag-handle {
-  @apply h-8 flex items-center opacity-100;
 }
 
 .source-chat-box {

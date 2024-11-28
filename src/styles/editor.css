@@ -1,0 +1,46 @@
+.editable-div {
+  @apply relative h-full min-h-full w-full;
+}
+
+.target-editor {
+  @apply relative h-full min-h-full;
+}
+
+/* If needed, ensure parent containers also have full height */
+.split-screen.editor {
+  @apply h-full min-h-full;
+}
+
+.editable-content {
+  @apply p-0 m-0 h-fit min-h-fit;
+}
+
+.block-container:last-child {
+  @apply mb-0;
+}
+
+.block-container:first-child {
+  @apply mt-0;
+}
+
+.drop-indicator {
+  @apply absolute left-0 right-0 h-[3px] bg-blue-500 pointer-events-none z-50 transition-transform duration-100 ease-in;
+}
+
+.drop-indicator::before {
+  @apply content-[''] absolute -left-[6px] -top-[4px] w-[10px] h-[10px] bg-blue-500 rounded-full;
+}
+
+.drop-indicator::after {
+  @apply content-[''] absolute -right-[6px] -top-[4px] w-[10px] h-[10px] bg-blue-500 rounded-full;
+}
+
+.selected-block {
+  background-color: rgb(243 244 246);
+  border-radius: 0.375rem;
+}
+
+.block-container:hover {
+  background-color: rgb(243 244 246);
+  border-radius: 0.375rem;
+}

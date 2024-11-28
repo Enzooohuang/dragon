@@ -1,8 +1,9 @@
-import { RichTextBlockInfo, BulletBlockInfo, SlateBlock, ImageBlockInfo } from '../classes/BlockInfo';
+import { RichTextBlockInfo, BulletBlockInfo, SlateChildrenBlock, ImageBlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 import { KeyboardEvent } from 'react';
 import { BlockInfo } from '../classes/BlockInfo';
 import { StatusType } from '../enums/StatusType';
+import { CustomText, CustomElement } from '../types/slate';
 
 export const getBlockType = (block: BlockInfo): BlockType => {
 //   if (block.type) return block.type;
@@ -72,11 +73,19 @@ export const getBlockTextAndType = (blockText: string): {text: string, type: Blo
     return {text, type: BlockType.PARAGRAPH};
 };
 
-export const createBlock = (type: BlockType = BlockType.PARAGRAPH, block: SlateBlock = { children: [{ text: '' }]}, image: string | null = null): BlockInfo => {
+export const createBlockFromSlateElement = (element: CustomElement, children: CustomText[]): BlockInfo => {
+  let block = element.block;
+  if (block.type === BlockType.IMAGE) {
+    return createBlock(element.type, { children }, (block as ImageBlockInfo).image || null, block.filename);
+  }
+  return createBlock(element.type, { children }, null, block.filename);
+};
+
+export const createBlock = (type: BlockType = BlockType.PARAGRAPH, block: SlateChildrenBlock = { children: [{ text: '' }]}, image: string | null = null, filename: string = '', level: number = 0): BlockInfo => {
   if (type === BlockType.BULLET) {
     return new BulletBlockInfo({
-      level: 0,
-      filename: '',
+      level,
+      filename,
       type,
       block,
       status: StatusType.ACCEPTED,
@@ -85,7 +94,7 @@ export const createBlock = (type: BlockType = BlockType.PARAGRAPH, block: SlateB
 
   if (type === BlockType.IMAGE && image) {
     return new ImageBlockInfo({
-      filename: '',
+      filename,
       image,
       type: BlockType.IMAGE,
       block,
@@ -95,7 +104,7 @@ export const createBlock = (type: BlockType = BlockType.PARAGRAPH, block: SlateB
 
   return new RichTextBlockInfo({
     type,
-    filename: '',
+    filename,
     block,
     status: StatusType.ACCEPTED,
   });
@@ -414,4 +423,52 @@ export const handleArrowKeyDown = (
     }
     return;
   }
+};
+
+export const createGhostElement = (element: HTMLElement) => {
+  const ghost = element.cloneNode(true) as HTMLElement;
+  const width = element.offsetWidth;
+  
+  ghost.style.position = 'absolute';
+  ghost.style.top = '-1000px';
+  ghost.style.width = `${width}px`;
+  ghost.style.backgroundColor = 'white';
+  ghost.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+  ghost.style.borderRadius = '4px';
+  ghost.style.opacity = '0.8';
+  
+  return ghost;
+};
+
+export const createCollapsedGhost = (selectedElements: any[]) => {
+  const ghost = document.createElement('div');
+  
+  // Style the collapsed ghost container
+  ghost.style.position = 'absolute';
+  ghost.style.top = '-1000px';
+  ghost.style.backgroundColor = 'white';
+  ghost.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+  ghost.style.borderRadius = '4px';
+  ghost.style.padding = '8px 12px';
+  ghost.style.fontSize = '14px';
+  ghost.style.fontFamily = 'system-ui';
+  ghost.style.color = '#666';
+  ghost.style.display = 'flex';
+  ghost.style.alignItems = 'center';
+  ghost.style.gap = '8px';
+  ghost.style.opacity = '0.9';
+  ghost.style.border = '1px solid #e2e8f0';
+  
+  // Add an icon or emoji
+  const icon = document.createElement('span');
+  icon.textContent = '📄';
+  icon.style.fontSize = '16px';
+  ghost.appendChild(icon);
+
+  // Add text showing the range
+  const text = document.createElement('span');
+  text.textContent = `Blocks ${selectedElements[0].path[0] + 1}-${selectedElements[selectedElements.length - 1].path[0] + 1}`;
+  ghost.appendChild(text);
+
+  return ghost;
 }; 

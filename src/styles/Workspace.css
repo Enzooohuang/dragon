@@ -70,11 +70,28 @@
 }
 
 .target-container {
-  @apply flex flex-col flex-1 min-w-0 overflow-hidden;
+  @apply flex flex-col min-w-0 overflow-hidden;
+}
+
+.target-editor-container {
+  @apply flex flex-col flex-1 overflow-hidden;
+  height: calc(100% - 48px);
+}
+
+.target-editor-content {
+  @apply relative overflow-y-auto;
+  height: 90%;
+  min-height: 0;
+}
+
+.target-editor-chat {
+  @apply flex-shrink-0 border-t border-gray-200;
+  height: 10%;
 }
 
 .target-header {
-  @apply flex items-center px-5 py-2.5 bg-white shrink-0;
+  @apply flex items-center px-5 py-2.5 bg-white shrink-0 z-10;
+  height: 48px;
 }
 
 .collapse-icon {

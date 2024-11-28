@@ -2,19 +2,12 @@ import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
 import { CustomText } from '../types/slate';
 
-export interface SlateBlock {
-  children: Array<CustomText>;
-}
-
-export interface SlateBlockWithType extends SlateBlock {
-  type: string;
-  data?: {
-    image?: string;
-  }
+export interface SlateChildrenBlock {
+  children: CustomText[];
 }
 
 interface BlockInfoBase {
-  block: SlateBlock;
+  block: SlateChildrenBlock;
   id?: string;
   filename: string;
   type: BlockType;
@@ -33,7 +26,7 @@ export interface ImageBlockInfoProps extends BlockInfoBase {
 }
 
 export class BlockInfo {
-  block: SlateBlock;
+  block: SlateChildrenBlock;
   id: string;
   filename: string;
   type: BlockType;
