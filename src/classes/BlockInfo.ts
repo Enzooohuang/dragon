@@ -47,6 +47,10 @@ export class BlockInfo {
     this.block.children = children;
   }
 
+  setType(type: BlockType) {
+    this.type = type;
+  }
+
   clone(): BlockInfo {
     return new BlockInfo({
       id: Math.random().toString(36).substr(2, 9),
@@ -66,6 +70,10 @@ export class BulletBlockInfo extends BlockInfo {
   constructor(props: BulletBlockInfoProps) {
     super(props);
     this.level = props.level;
+  }
+
+  setLevel(level: number) {
+    this.level = level;
   }
 
   clone(): BulletBlockInfo {

@@ -35,7 +35,7 @@ import '../../styles/editor.css';
 import { Action } from '../TargetEditor';
 import { ActionType } from '../../enums/ActionType';
 import BlockOptionsPanel from '../BlockOptionsPanel';
-import { createBlock } from '../../utils/blockUtils';
+import { createBlock, changeBlockType } from '../../utils/blockUtils';
 import { BlockType } from '../../enums/BlockType';
 import { useDragHandling } from '../../hooks/useDragHandling';
 
@@ -143,15 +143,14 @@ export const Editables = ({
           // Get the current element's path
           const path = ReactEditor.findPath(editor, element);
 
+          const block = changeBlockType(element.block, format);
+
           // Create new properties while preserving existing ones
           Transforms.setNodes<CustomElement>(
             editor,
             {
               type: format,
-              editable: element.editable,
-              showDropIndicator: element.showDropIndicator,
-              index: element.index,
-              block: createBlock(format, element.block.block),
+              block: block,
             },
             {
               at: path,
@@ -162,6 +161,7 @@ export const Editables = ({
 
       const handleStyleChange = (editor: CustomEditor, format: BlockFormat) => {
         toggleBlock(editor, format);
+        setOpenPanelIndex(null);
       };
 
       const handleAddBlock = (e: React.MouseEvent) => {
@@ -179,7 +179,9 @@ export const Editables = ({
         ReactEditor.focus(editor);
         setTimeout(() => {
           Transforms.select(editor, SlateEditor.start(editor, newPath));
-        }, 50);
+        }, 100);
+
+        setOpenPanelIndex(null);
       };
 
       return (
@@ -243,7 +245,6 @@ export const Editables = ({
                         onStyleChange={(format) =>
                           handleStyleChange(editor, format)
                         }
-                        setOpenPanelId={() => {}}
                       />
                     )}
                   </div>

@@ -99,6 +99,7 @@ export const createBlock = (
   image: string | null = null,
   filename: string = '',
   level: number = 0,
+  status: StatusType = StatusType.ACCEPTED,
 ): BlockInfo => {
   if (type === BlockType.BULLET) {
     return new BulletBlockInfo({
@@ -126,6 +127,48 @@ export const createBlock = (
     block,
     status: StatusType.ACCEPTED,
   });
+};
+
+export const changeBlockType = (
+  blockInfo: BlockInfo,
+  newType: BlockType,
+): BlockInfo => {
+  if (
+    blockInfo.type === BlockType.IMAGE ||
+    blockInfo.type === BlockType.FORMULA ||
+    newType === BlockType.IMAGE ||
+    newType === BlockType.FORMULA ||
+    blockInfo.type === newType
+  ) {
+    return blockInfo;
+  }
+  // if new type is bullet, create a new bullet block
+  if (newType === BlockType.BULLET) {
+    const newBlock = createBlock(
+      BlockType.BULLET,
+      blockInfo.block,
+      null,
+      blockInfo.filename,
+      0,
+      blockInfo.status,
+    );
+    return newBlock;
+  }
+  // if the original block is a bullet block, create a new text block
+  if (blockInfo.type === BlockType.BULLET) {
+    const newBlock = createBlock(
+      newType,
+      blockInfo.block,
+      null,
+      blockInfo.filename,
+      0,
+      blockInfo.status,
+    );
+    return newBlock;
+  }
+  const newBlock = blockInfo.clone();
+  newBlock.setType(newType);
+  return newBlock;
 };
 
 export const handleBulletBlockKeyDown = (

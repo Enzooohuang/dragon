@@ -17,7 +17,6 @@ interface BlockOptionsPanelProps {
   block: BlockInfo;
   onAddBlock: (e: MouseEvent) => void;
   onStyleChange: (newFormat: BlockFormat) => void;
-  setOpenPanelId: (id: string | null) => void;
 }
 
 interface Option {
@@ -31,7 +30,6 @@ function BlockOptionsPanel({
   block,
   onAddBlock,
   onStyleChange,
-  setOpenPanelId,
 }: BlockOptionsPanelProps): JSX.Element {
   const [options, setOptions] = useState<Option[]>([]);
 
@@ -47,7 +45,6 @@ function BlockOptionsPanel({
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           // TODO: Implement image change
-          setOpenPanelId(null);
         },
       });
     } else if (block.type === BlockType.FORMULA) {
@@ -58,7 +55,6 @@ function BlockOptionsPanel({
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           // TODO: Implement equation change
-          setOpenPanelId(null);
         },
       });
     } else {
@@ -115,7 +111,6 @@ function BlockOptionsPanel({
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             // TODO: Implement image addition
-            setOpenPanelId(null);
           },
         },
         {
@@ -125,13 +120,12 @@ function BlockOptionsPanel({
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             // TODO: Implement equation addition
-            setOpenPanelId(null);
           },
         },
       ];
     }
     setOptions(newOptions);
-  }, [onAddBlock, onStyleChange, setOpenPanelId, block.type, block]);
+  }, [onAddBlock, onStyleChange, block.type, block]);
 
   if (!block) return <div style={{ display: 'none' }} />;
 
@@ -143,10 +137,9 @@ function BlockOptionsPanel({
     <div className="absolute top-0 left-10 z-50 w-48 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
       <button
         className={panelOptionClasses}
-        onClick={(e: MouseEvent) => {
+        onMouseDown={(e: MouseEvent) => {
           e.stopPropagation();
           onAddBlock(e);
-          setOpenPanelId(null);
         }}
       >
         <RiAddCircleLine className={iconClasses} />
@@ -159,7 +152,7 @@ function BlockOptionsPanel({
             className={`${panelOptionClasses} ${
               option.type === block.type ? activeOptionClasses : ''
             }`}
-            onClick={option.onClick}
+            onMouseDown={option.onClick}
           >
             {option.icon}
             {option.label}

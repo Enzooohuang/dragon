@@ -39,3 +39,28 @@
   min-height: 15px;
   font-size: 15px;
 }
+
+/* Add these classes for bullet indentation */
+.indent-0 {
+  margin-left: 0;
+}
+
+.indent-1 {
+  margin-left: 2rem;
+}
+
+.indent-2 {
+  margin-left: 4rem;
+}
+
+.indent-3 {
+  margin-left: 6rem;
+}
+
+.indent-4 {
+  margin-left: 8rem;
+}
+
+.indent-5 {
+  margin-left: 10rem;
+}

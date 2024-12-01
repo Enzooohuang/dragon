@@ -102,7 +102,7 @@ export const BulletBlock: React.FC<BulletBlockProps> = ({
   children,
 }) => {
   const indentLevel = (element.block as BulletBlockInfo).level || 0;
-  const indentClass = `ml-${indentLevel * 4}`;
+  const indentClass = `indent-${indentLevel}`;
 
   const getBulletSymbol = (level: number): string => {
     if (level % 4 === 0) return '●';
