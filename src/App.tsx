@@ -12,7 +12,9 @@ function App(): JSX.Element {
   const navigate = useNavigate();
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
-  const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+  const handleFileUpload = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ): Promise<void> => {
     const file = event.target.files?.[0];
     if (file && file.type === 'application/pdf') {
       setIsUploading(true);
@@ -27,10 +29,12 @@ function App(): JSX.Element {
             headers: {
               'Content-Type': 'multipart/form-data',
             },
-          }
+          },
         );
         console.log('PDF Response:', response.data);
-        navigate('/workspace', { state: { filename: file.name, pdfResponse: response.data } });
+        navigate('/workspace', {
+          state: { filename: file.name, pdfResponse: response.data },
+        });
       } catch (error) {
         console.error('Error uploading PDF:', error);
       } finally {
@@ -57,7 +61,11 @@ function App(): JSX.Element {
               bg-green-500 rounded-lg cursor-pointer
               transition-all duration-200 ease-in-out
               shadow-md hover:bg-green-600 hover:-translate-y-0.5
-              hover:shadow-lg ${isUploading ? 'bg-gray-500 cursor-not-allowed transform-none' : ''}
+              hover:shadow-lg ${
+                isUploading
+                  ? 'bg-gray-500 cursor-not-allowed transform-none'
+                  : ''
+              }
             `}
           >
             {isUploading ? 'Uploading...' : 'Upload PDF'}
@@ -83,4 +91,4 @@ function App(): JSX.Element {
   );
 }
 
-export default App; 
+export default App;

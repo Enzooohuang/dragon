@@ -16,4 +16,4 @@ function Divider(): JSX.Element {
   return <div style={dividerStyle} />;
 }
 
-export default Divider; 
+export default Divider;

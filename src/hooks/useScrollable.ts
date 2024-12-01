@@ -9,7 +9,7 @@ export const useScrollable = (ref: RefObject<HTMLElement>) => {
       if (element.classList.contains('App')) {
         const target = event.target as HTMLElement;
         const isScrollableChild = target.closest('.editor');
-        
+
         if (!isScrollableChild) {
           event.preventDefault();
           event.stopPropagation();
@@ -18,9 +18,9 @@ export const useScrollable = (ref: RefObject<HTMLElement>) => {
     };
 
     element.addEventListener('wheel', handleWheel, { passive: false });
-    
+
     return () => {
       element.removeEventListener('wheel', handleWheel);
     };
   }, [ref]);
-}; 
+};

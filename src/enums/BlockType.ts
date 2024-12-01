@@ -7,5 +7,5 @@ export enum BlockType {
   LIST = 'list',
   IMAGE = 'image',
   FORMULA = 'formula',
-  BULLET = 'bullet'
-} 
+  BULLET = 'bullet',
+}

@@ -1,18 +1,19 @@
-import React, { useState, useEffect, RefObject, MouseEvent } from 'react';
-import h1Icon from '../assets/h1.svg';
-import h2Icon from '../assets/h2.svg';
-import h3Icon from '../assets/h3.svg';
-import paragraphIcon from '../assets/paragraph.svg';
-import imageIcon from '../assets/image.svg';
-import latexIcon from '../assets/latex.svg';
-import addRowIcon from '../assets/addrow.svg';
-import bulletpointIcon from '../assets/bulletpoint.svg';
+import React, { useState, useEffect, MouseEvent } from 'react';
 import { BlockType } from '../enums/BlockType';
 import { BlockFormat } from '../types/slate';
 import { BlockInfo } from '../classes/BlockInfo';
+import {
+  RiAddCircleLine,
+  RiText,
+  RiImage2Line,
+  RiCodeSSlashLine,
+  RiListUnordered,
+  RiH1,
+  RiH2,
+  RiH3,
+} from 'react-icons/ri';
 
 interface BlockOptionsPanelProps {
-  panelRef: RefObject<HTMLDivElement>;
   block: BlockInfo;
   onAddBlock: (e: MouseEvent) => void;
   onStyleChange: (newFormat: BlockFormat) => void;
@@ -22,12 +23,11 @@ interface BlockOptionsPanelProps {
 interface Option {
   label: string;
   type: BlockType;
-  icon: string;
+  icon: React.ReactNode;
   onClick: (e: MouseEvent) => void;
 }
 
 function BlockOptionsPanel({
-  panelRef,
   block,
   onAddBlock,
   onStyleChange,
@@ -35,13 +35,15 @@ function BlockOptionsPanel({
 }: BlockOptionsPanelProps): JSX.Element {
   const [options, setOptions] = useState<Option[]>([]);
 
+  const iconClasses = 'w-4 h-4 text-gray-400';
+
   useEffect(() => {
     let newOptions: Option[] = [];
     if (block.type === BlockType.IMAGE) {
       newOptions.push({
         label: 'Change image',
         type: BlockType.IMAGE,
-        icon: imageIcon,
+        icon: <RiImage2Line className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           // TODO: Implement image change
@@ -52,7 +54,7 @@ function BlockOptionsPanel({
       newOptions.push({
         label: 'Change equation',
         type: BlockType.FORMULA,
-        icon: latexIcon,
+        icon: <RiCodeSSlashLine className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           // TODO: Implement equation change
@@ -64,7 +66,7 @@ function BlockOptionsPanel({
         {
           label: 'Heading 1',
           type: BlockType.H1,
-          icon: h1Icon,
+          icon: <RiH1 className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             onStyleChange(BlockType.H1);
@@ -73,7 +75,7 @@ function BlockOptionsPanel({
         {
           label: 'Heading 2',
           type: BlockType.H2,
-          icon: h2Icon,
+          icon: <RiH2 className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             onStyleChange(BlockType.H2);
@@ -82,7 +84,7 @@ function BlockOptionsPanel({
         {
           label: 'Heading 3',
           type: BlockType.H3,
-          icon: h3Icon,
+          icon: <RiH3 className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             onStyleChange(BlockType.H3);
@@ -91,7 +93,7 @@ function BlockOptionsPanel({
         {
           label: 'Bullet point',
           type: BlockType.BULLET,
-          icon: bulletpointIcon,
+          icon: <RiListUnordered className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             onStyleChange(BlockType.BULLET);
@@ -100,7 +102,7 @@ function BlockOptionsPanel({
         {
           label: 'Paragraph',
           type: BlockType.PARAGRAPH,
-          icon: paragraphIcon,
+          icon: <RiText className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             onStyleChange(BlockType.PARAGRAPH);
@@ -109,7 +111,7 @@ function BlockOptionsPanel({
         {
           label: 'Add image',
           type: BlockType.IMAGE,
-          icon: imageIcon,
+          icon: <RiImage2Line className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             // TODO: Implement image addition
@@ -119,7 +121,7 @@ function BlockOptionsPanel({
         {
           label: 'Add equation',
           type: BlockType.FORMULA,
-          icon: latexIcon,
+          icon: <RiCodeSSlashLine className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             // TODO: Implement equation addition
@@ -133,27 +135,33 @@ function BlockOptionsPanel({
 
   if (!block) return <div style={{ display: 'none' }} />;
 
+  const panelOptionClasses =
+    'flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer';
+  const activeOptionClasses = 'bg-gray-100';
+
   return (
-    <div ref={panelRef} className="block-options-panel">
+    <div className="absolute top-0 left-10 z-50 w-48 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
       <button
-        className="panel-option"
+        className={panelOptionClasses}
         onClick={(e: MouseEvent) => {
           e.stopPropagation();
           onAddBlock(e);
           setOpenPanelId(null);
         }}
       >
-        <img src={addRowIcon} alt="" className="option-icon" />
+        <RiAddCircleLine className={iconClasses} />
         Add a new block
       </button>
-      <div className="style-options">
+      <div className="border-t border-gray-200">
         {options.map((option, index) => (
           <button
             key={index}
-            className={`panel-option ${option.type === block.type ? 'active' : ''}`}
+            className={`${panelOptionClasses} ${
+              option.type === block.type ? activeOptionClasses : ''
+            }`}
             onClick={option.onClick}
           >
-            <img src={option.icon} alt="" className="option-icon" />
+            {option.icon}
             {option.label}
           </button>
         ))}
@@ -162,4 +170,4 @@ function BlockOptionsPanel({
   );
 }
 
-export default BlockOptionsPanel; 
+export default BlockOptionsPanel;

@@ -1,6 +1,17 @@
-import { Droppable, Draggable, DraggableProvided, DraggableStateSnapshot, DroppableProvided } from 'react-beautiful-dnd';
+import {
+  Droppable,
+  Draggable,
+  DraggableProvided,
+  DraggableStateSnapshot,
+  DroppableProvided,
+} from 'react-beautiful-dnd';
 import { useEffect, useState, useRef, ChangeEvent, KeyboardEvent } from 'react';
-import { ImageBlock, LaTeXBlock, BulletBlock, RichTextBlock } from './editor/TextBlocks';
+import {
+  ImageBlock,
+  LaTeXBlock,
+  BulletBlock,
+  RichTextBlock,
+} from './editor/TextBlocks';
 import { BlockType } from '../enums/BlockType';
 import AIicon from '../assets/aiicon.svg';
 import axios from 'axios';
@@ -23,12 +34,24 @@ interface BlockProps {
   block: BlockInfo;
 }
 
-function SourceEditor({ blocks, isDragging, filename, mode, setChatBlocks }: SourceEditorProps): JSX.Element {
+function SourceEditor({
+  blocks,
+  isDragging,
+  filename,
+  mode,
+  setChatBlocks,
+}: SourceEditorProps): JSX.Element {
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
 
   return (
     <div className="split-screen editor source-editor">
-      <Editables blocks={blocks} editable={false} editorId="source" selectedBlocks={selectedBlocks} onSelectionChange={setSelectedBlocks} />
+      <Editables
+        blocks={blocks}
+        editable={false}
+        editorId="source"
+        selectedBlocks={selectedBlocks}
+        onSelectionChange={setSelectedBlocks}
+      />
     </div>
   );
 }
@@ -227,4 +250,4 @@ function SourceEditor({ blocks, isDragging, filename, mode, setChatBlocks }: Sou
 //   );
 // }
 
-export default SourceEditor; 
+export default SourceEditor;

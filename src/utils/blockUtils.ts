@@ -1,4 +1,9 @@
-import { RichTextBlockInfo, BulletBlockInfo, SlateChildrenBlock, ImageBlockInfo } from '../classes/BlockInfo';
+import {
+  RichTextBlockInfo,
+  BulletBlockInfo,
+  SlateChildrenBlock,
+  ImageBlockInfo,
+} from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 import { KeyboardEvent } from 'react';
 import { BlockInfo } from '../classes/BlockInfo';
@@ -6,82 +11,95 @@ import { StatusType } from '../enums/StatusType';
 import { CustomText, CustomElement } from '../types/slate';
 
 export const getBlockType = (block: BlockInfo): BlockType => {
-//   if (block.type) return block.type;
+  //   if (block.type) return block.type;
 
-//   const text = block.text.trim();
-//   if (text.match(/!\[.*\]\(.*\)/)) {
-//     block.type = BlockType.IMAGE;
-//     const match = text.match(/!\[(.*)\]\((.*)\)/);
-//     if (match) block.imagePath = match[2];
-//     return BlockType.IMAGE;
-//   }
-//   if (text.startsWith('# ')) {
-//     block.text = text.substring(2);
-//     block.type = BlockType.H1;
-//     return BlockType.H1;
-//   }
-//   if (text.startsWith('## ')) {
-//     block.text = text.substring(3);
-//     block.type = BlockType.H2;
-//     return BlockType.H2;
-//   }
-//   if (text.startsWith('### ')) {
-//     block.text = text.substring(4);
-//     block.type = BlockType.H3;
-//     return BlockType.H3;
-//   }
-//   if (text.startsWith('$$') && text.endsWith('$$')) {
-//     block.text = text.substring(2, text.length - 2);
-//     block.type = BlockType.FORMULA;
-//     return BlockType.FORMULA;
-//   }
-//   if (text.startsWith('*') || text.startsWith('-')) {
-//     block.text = text;
-//     block.type = BlockType.BULLET;
-//     return BlockType.BULLET;
-//   }
-//   block.type = BlockType.PARAGRAPH;
+  //   const text = block.text.trim();
+  //   if (text.match(/!\[.*\]\(.*\)/)) {
+  //     block.type = BlockType.IMAGE;
+  //     const match = text.match(/!\[(.*)\]\((.*)\)/);
+  //     if (match) block.imagePath = match[2];
+  //     return BlockType.IMAGE;
+  //   }
+  //   if (text.startsWith('# ')) {
+  //     block.text = text.substring(2);
+  //     block.type = BlockType.H1;
+  //     return BlockType.H1;
+  //   }
+  //   if (text.startsWith('## ')) {
+  //     block.text = text.substring(3);
+  //     block.type = BlockType.H2;
+  //     return BlockType.H2;
+  //   }
+  //   if (text.startsWith('### ')) {
+  //     block.text = text.substring(4);
+  //     block.type = BlockType.H3;
+  //     return BlockType.H3;
+  //   }
+  //   if (text.startsWith('$$') && text.endsWith('$$')) {
+  //     block.text = text.substring(2, text.length - 2);
+  //     block.type = BlockType.FORMULA;
+  //     return BlockType.FORMULA;
+  //   }
+  //   if (text.startsWith('*') || text.startsWith('-')) {
+  //     block.text = text;
+  //     block.type = BlockType.BULLET;
+  //     return BlockType.BULLET;
+  //   }
+  //   block.type = BlockType.PARAGRAPH;
   return BlockType.PARAGRAPH;
 };
 
-export const getBlockTextAndType = (blockText: string): {text: string, type: BlockType} => {
-    const text = blockText.trim();
-    if (text.startsWith('# ')) {
-        return {
-        text: text.substring(2),
-        type: BlockType.H1,
-        };
-    }
-    if (text.startsWith('## ')) {
-        return {
-        text: text.substring(3),
-        type: BlockType.H2,
-        };
-    }
-    if (text.startsWith('### ')) {
-        return {
-        text: text.substring(4),
-        type: BlockType.H3,
-        };
-    }
-    if (text.startsWith('$$') && text.endsWith('$$')) {
-        return {
-        text: text.substring(2, text.length - 2),
-        type: BlockType.FORMULA,
-        };
-    }
-    return {text, type: BlockType.PARAGRAPH};
-};
-
-export const createBlockFromSlateElement = (element: CustomElement, children: CustomText[]): BlockInfo => {
-  let block = element.block;
-  if (block.type === BlockType.IMAGE) {
-    return createBlock(element.type, { children }, (block as ImageBlockInfo).image || null, block.filename);
+export const getBlockTextAndType = (
+  blockText: string,
+): { text: string; type: BlockType } => {
+  const text = blockText.trim();
+  if (text.startsWith('# ')) {
+    return {
+      text: text.substring(2),
+      type: BlockType.H1,
+    };
   }
-  return createBlock(element.type, { children }, null, block.filename);
+  if (text.startsWith('## ')) {
+    return {
+      text: text.substring(3),
+      type: BlockType.H2,
+    };
+  }
+  if (text.startsWith('### ')) {
+    return {
+      text: text.substring(4),
+      type: BlockType.H3,
+    };
+  }
+  if (text.startsWith('$$') && text.endsWith('$$')) {
+    return {
+      text: text.substring(2, text.length - 2),
+      type: BlockType.FORMULA,
+    };
+  }
+  return { text, type: BlockType.PARAGRAPH };
 };
 
-export const createBlock = (type: BlockType = BlockType.PARAGRAPH, block: SlateChildrenBlock = { children: [{ text: '' }]}, image: string | null = null, filename: string = '', level: number = 0): BlockInfo => {
+export const createBlockFromSlateElement = (
+  element: CustomElement,
+  children: CustomText[],
+): BlockInfo => {
+  let block = element.block;
+  console.log('block', block);
+  if (block.type === BlockType.IMAGE) {
+    return block;
+  }
+  block.setChildren(children);
+  return block;
+};
+
+export const createBlock = (
+  type: BlockType = BlockType.PARAGRAPH,
+  block: SlateChildrenBlock = { children: [{ text: '' }] },
+  image: string | null = null,
+  filename: string = '',
+  level: number = 0,
+): BlockInfo => {
   if (type === BlockType.BULLET) {
     return new BulletBlockInfo({
       level,
@@ -114,7 +132,7 @@ export const handleBulletBlockKeyDown = (
   e: KeyboardEvent,
   block: BlockInfo,
   setLevel: (level: number) => void,
-  onStyleChange?: (blockId: string, newType: BlockType) => void
+  onStyleChange?: (blockId: string, newType: BlockType) => void,
 ): void => {
   e.preventDefault();
   const selection = window.getSelection();
@@ -164,14 +182,20 @@ export const handleImageAndLatexBlockKeyDown = (
   index: number,
   blocks: BlockInfo[],
   handleBlockClick: (id: string) => void,
-  onAddBlock: (blocks: BlockInfo[], editingBlock: BlockInfo | null, cursorPosition?: number) => void
+  onAddBlock: (
+    blocks: BlockInfo[],
+    editingBlock: BlockInfo | null,
+    cursorPosition?: number,
+  ) => void,
 ): void => {
   if (e.key === 'ArrowUp') {
     e.preventDefault();
     if (index > 0) {
       const targetBlock = blocks[index - 1];
       handleBlockClick(targetBlock.id);
-      const targetDiv = document.querySelector(`[data-block-id="${targetBlock.id}"]`);
+      const targetDiv = document.querySelector(
+        `[data-block-id="${targetBlock.id}"]`,
+      );
       if (targetDiv instanceof HTMLElement) {
         targetDiv.focus();
         // Set cursor at end of previous block
@@ -193,7 +217,9 @@ export const handleImageAndLatexBlockKeyDown = (
     if (index < blocks.length - 1) {
       const targetBlock = blocks[index + 1];
       handleBlockClick(targetBlock.id);
-      const targetDiv = document.querySelector(`[data-block-id="${targetBlock.id}"]`);
+      const targetDiv = document.querySelector(
+        `[data-block-id="${targetBlock.id}"]`,
+      );
       if (targetDiv instanceof HTMLElement) {
         targetDiv.focus();
         // Set cursor at start of next block
@@ -219,7 +245,11 @@ export const handleImageAndLatexBlockKeyDown = (
     const targetBlock = index > 0 ? blocks[index - 1] : blocks[index + 1];
 
     if (targetBlock) {
-      onAddBlock(newBlocks, targetBlock, targetBlock.block.children[0].text?.length || 0);
+      onAddBlock(
+        newBlocks,
+        targetBlock,
+        targetBlock.block.children[0].text?.length || 0,
+      );
     } else {
       onAddBlock(newBlocks, null);
     }
@@ -241,7 +271,11 @@ export const handleEnterKeyDown = (
   block: BlockInfo,
   index: number,
   blocks: BlockInfo[],
-  onAddBlock: (blocks: BlockInfo[], editingBlock: BlockInfo | null, cursorPosition?: number) => void
+  onAddBlock: (
+    blocks: BlockInfo[],
+    editingBlock: BlockInfo | null,
+    cursorPosition?: number,
+  ) => void,
 ): void => {
   e.preventDefault();
   const div = e.target as HTMLDivElement;
@@ -291,7 +325,11 @@ export const handleBackspaceKeyDown = (
   block: BlockInfo,
   index: number,
   blocks: BlockInfo[],
-  onAddBlock: (blocks: BlockInfo[], editingBlock: BlockInfo | null, cursorPosition?: number) => void
+  onAddBlock: (
+    blocks: BlockInfo[],
+    editingBlock: BlockInfo | null,
+    cursorPosition?: number,
+  ) => void,
 ): void => {
   const div = e.target as HTMLDivElement;
   const selection = window.getSelection();
@@ -318,7 +356,11 @@ export const handleBackspaceKeyDown = (
       } else if (index < blocks.length - 1) {
         const prevBlock = blocks[index - 1];
         newBlocks.splice(index, 1);
-        onAddBlock(newBlocks, prevBlock, prevBlock.block.children[0].text?.length || 0);
+        onAddBlock(
+          newBlocks,
+          prevBlock,
+          prevBlock.block.children[0].text?.length || 0,
+        );
         return;
       }
     }
@@ -343,7 +385,11 @@ export const handleBackspaceKeyDown = (
       newBlocks.splice(index, 1);
 
       // Update blocks and focus previous block
-      onAddBlock(newBlocks, previousBlock, previousBlock.block.children[0].text?.length || 0);
+      onAddBlock(
+        newBlocks,
+        previousBlock,
+        previousBlock.block.children[0].text?.length || 0,
+      );
     }
   }
 };
@@ -353,7 +399,7 @@ export const handleArrowKeyDown = (
   block: BlockInfo,
   index: number,
   blocks: BlockInfo[],
-  handleBlockClick: (id: string) => void
+  handleBlockClick: (id: string) => void,
 ): void => {
   const div = e.target as HTMLDivElement;
   const selection = window.getSelection();
@@ -382,7 +428,9 @@ export const handleArrowKeyDown = (
     if (index > 0) {
       e.preventDefault();
       const targetBlock = blocks[index - 1];
-      const targetDiv = document.querySelector(`[data-block-id="${targetBlock.id}"]`);
+      const targetDiv = document.querySelector(
+        `[data-block-id="${targetBlock.id}"]`,
+      );
       if (targetDiv instanceof HTMLElement) {
         targetDiv.focus();
         // Set cursor at end of previous block
@@ -405,7 +453,9 @@ export const handleArrowKeyDown = (
     if (index < blocks.length - 1) {
       e.preventDefault();
       const targetBlock = blocks[index + 1];
-      const targetDiv = document.querySelector(`[data-block-id="${targetBlock.id}"]`);
+      const targetDiv = document.querySelector(
+        `[data-block-id="${targetBlock.id}"]`,
+      );
       if (targetDiv instanceof HTMLElement) {
         targetDiv.focus();
         // Set cursor at start of next block
@@ -428,7 +478,7 @@ export const handleArrowKeyDown = (
 export const createGhostElement = (element: HTMLElement) => {
   const ghost = element.cloneNode(true) as HTMLElement;
   const width = element.offsetWidth;
-  
+
   ghost.style.position = 'absolute';
   ghost.style.top = '-1000px';
   ghost.style.width = `${width}px`;
@@ -436,13 +486,13 @@ export const createGhostElement = (element: HTMLElement) => {
   ghost.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
   ghost.style.borderRadius = '4px';
   ghost.style.opacity = '0.8';
-  
+
   return ghost;
 };
 
 export const createCollapsedGhost = (selectedElements: any[]) => {
   const ghost = document.createElement('div');
-  
+
   // Style the collapsed ghost container
   ghost.style.position = 'absolute';
   ghost.style.top = '-1000px';
@@ -458,7 +508,7 @@ export const createCollapsedGhost = (selectedElements: any[]) => {
   ghost.style.gap = '8px';
   ghost.style.opacity = '0.9';
   ghost.style.border = '1px solid #e2e8f0';
-  
+
   // Add an icon or emoji
   const icon = document.createElement('span');
   icon.textContent = '📄';
@@ -467,8 +517,18 @@ export const createCollapsedGhost = (selectedElements: any[]) => {
 
   // Add text showing the range
   const text = document.createElement('span');
-  text.textContent = `Blocks ${selectedElements[0].path[0] + 1}-${selectedElements[selectedElements.length - 1].path[0] + 1}`;
+
+  let indexFrom = selectedElements[0].path[0];
+  if (selectedElements[0].sourceEditor === 'source') {
+    indexFrom += 1;
+  }
+  let indexTo = selectedElements[selectedElements.length - 1].path[0];
+  if (selectedElements[selectedElements.length - 1].sourceEditor === 'source') {
+    indexTo += 1;
+  }
+
+  text.textContent = `Blocks ${indexFrom}-${indexTo}`;
   ghost.appendChild(text);
 
   return ghost;
-}; 
+};

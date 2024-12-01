@@ -14,8 +14,7 @@ interface BlockInfoBase {
   status: StatusType;
 }
 
-export interface RichTextBlockInfoProps extends BlockInfoBase {
-}
+export interface RichTextBlockInfoProps extends BlockInfoBase {}
 
 export interface BulletBlockInfoProps extends BlockInfoBase {
   level: number;
@@ -40,20 +39,26 @@ export class BlockInfo {
     this.status = status;
   }
 
+  setStatus(status: StatusType) {
+    this.status = status;
+  }
+
+  setChildren(children: CustomText[]) {
+    this.block.children = children;
+  }
+
   clone(): BlockInfo {
     return new BlockInfo({
       id: Math.random().toString(36).substr(2, 9),
       filename: this.filename,
       type: this.type,
       block: { ...this.block },
-      status: this.status
+      status: this.status,
     });
   }
 }
 
-export class RichTextBlockInfo extends BlockInfo {
-
-}
+export class RichTextBlockInfo extends BlockInfo {}
 
 export class BulletBlockInfo extends BlockInfo {
   level: number;
@@ -70,7 +75,7 @@ export class BulletBlockInfo extends BlockInfo {
       type: this.type,
       block: { ...this.block },
       level: this.level,
-      status: this.status
+      status: this.status,
     });
   }
 }
@@ -90,7 +95,7 @@ export class ImageBlockInfo extends BlockInfo {
       type: this.type,
       image: this.image,
       block: { ...this.block },
-      status: this.status
+      status: this.status,
     });
   }
-} 
+}

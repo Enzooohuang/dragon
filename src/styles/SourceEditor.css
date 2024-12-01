@@ -2,10 +2,9 @@
   @apply flex-1 overflow-y-auto overflow-x-hidden bg-white relative min-w-0;
 }
 
-
 .source-editor {
-    @apply pl-2 pr-2;
-  }
+  @apply pl-2 pr-2;
+}
 
 .text-blocks {
   @apply flex flex-col mb-0 gap-0 px-5 py-2.5 pb-20 min-w-0;
@@ -18,7 +17,6 @@
 .block:hover {
   @apply bg-gray-50 rounded transition-colors duration-200 py-0.5;
 }
-
 
 .block.clone {
   @apply bg-white shadow-md border border-gray-200;
@@ -111,4 +109,4 @@
   to {
     transform: rotate(360deg);
   }
-} 
+}

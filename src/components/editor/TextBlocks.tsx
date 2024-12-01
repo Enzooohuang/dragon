@@ -1,4 +1,11 @@
-import React, { useEffect, useRef, useState, useMemo, useCallback, KeyboardEvent } from 'react';
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+  KeyboardEvent,
+} from 'react';
 import 'katex/dist/katex.min.css';
 import Latex from '@matejmazur/react-katex';
 import '../../styles/TextBlockStyles.css';
@@ -27,7 +34,14 @@ const BlockWrapper = ({ children }: BlockWrapperProps): JSX.Element => (
   <div className="block-content">{children}</div>
 );
 
-export const ImageBlock = ({ block, className, isEditing, image, onKeyDown, id }: BlockProps): JSX.Element => {
+export const ImageBlock = ({
+  block,
+  className,
+  isEditing,
+  image,
+  onKeyDown,
+  id,
+}: BlockProps): JSX.Element => {
   const divRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,7 +97,10 @@ interface BulletBlockProps {
   children: React.ReactNode;
 }
 
-export const BulletBlock: React.FC<BulletBlockProps> = ({ element, children }) => {
+export const BulletBlock: React.FC<BulletBlockProps> = ({
+  element,
+  children,
+}) => {
   const indentLevel = (element.block as BulletBlockInfo).level || 0;
   const indentClass = `ml-${indentLevel * 4}`;
 
@@ -96,9 +113,9 @@ export const BulletBlock: React.FC<BulletBlockProps> = ({ element, children }) =
 
   return (
     <div className={`flex items-start ${indentClass} w-full`}>
-      <span 
-        contentEditable={false} 
-        suppressContentEditableWarning 
+      <span
+        contentEditable={false}
+        suppressContentEditableWarning
         className="mr-2 select-none text-[10px] mt-1.5 flex-shrink-0"
       >
         {getBulletSymbol(indentLevel)}
@@ -108,14 +125,19 @@ export const BulletBlock: React.FC<BulletBlockProps> = ({ element, children }) =
   );
 };
 
-export const RichTextBlock = ({ block, onKeyDown, editable, isEditing }: BlockProps): JSX.Element => {
+export const RichTextBlock = ({
+  block,
+  onKeyDown,
+  editable,
+  isEditing,
+}: BlockProps): JSX.Element => {
   const [statusStyle, setStatusStyle] = useState<string>('');
 
   const handleChange = useCallback(
     (newValue: any) => {
       block.block = newValue[0];
     },
-    [block]
+    [block],
   );
 
   useEffect(() => {
@@ -130,14 +152,14 @@ export const RichTextBlock = ({ block, onKeyDown, editable, isEditing }: BlockPr
 
   return (
     <BlockWrapper>
-      <div 
-        // block={block} 
-        // onKeyDown={onKeyDown} 
-        // editable={editable} 
-        // isEditing={isEditing} 
-        // onChange={handleChange} 
-        // className={`${statusStyle} ${block.type}`} 
+      <div
+      // block={block}
+      // onKeyDown={onKeyDown}
+      // editable={editable}
+      // isEditing={isEditing}
+      // onChange={handleChange}
+      // className={`${statusStyle} ${block.type}`}
       />
     </BlockWrapper>
   );
-}; 
+};

@@ -29,21 +29,21 @@ declare module 'slate' {
     Element: CustomElement;
     Text: CustomText;
   }
-} 
+}
 
 export type MarkFormat = 'bold' | 'italic' | 'underline' | 'code';
 export type BlockFormat = BlockType;
 
 export function isBulletElement(node: any): node is {
-    type: BlockType.BULLET;
-    block: BulletBlockInfo;
+  type: BlockType.BULLET;
+  block: BulletBlockInfo;
 } {
-    console.log('node', node);
-    return (
-        SlateElement.isElement(node) &&
-        'type' in node &&
-        node.type === BlockType.BULLET &&
-        'block' in node &&
-        node.block instanceof BulletBlockInfo
-    );
+  console.log('node', node);
+  return (
+    SlateElement.isElement(node) &&
+    'type' in node &&
+    node.type === BlockType.BULLET &&
+    'block' in node &&
+    node.block instanceof BulletBlockInfo
+  );
 }
