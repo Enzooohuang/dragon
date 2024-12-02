@@ -1,18 +1,17 @@
 import { Editor, Text } from 'slate';
 import { Transforms } from 'slate';
 import { CustomEditor, CustomText } from '../types/slate';
-import { createBlock, changeBlockType } from '../utils/blockUtils';
+import {
+  createBlock,
+  changeBlockType,
+  updateElementBlockInfoWithNewElement,
+  updateElementBlockInfoWithTitle,
+} from '../utils/blockUtils';
 import isHotkey from 'is-hotkey';
 import { BlockType } from '../enums/BlockType';
 import { MarkFormat, CustomElement } from '../types/slate';
-import { Element as SlateElement } from 'slate';
-import {
-  BlockInfo,
-  BulletBlockInfo,
-  SlateChildrenBlock,
-} from '../classes/BlockInfo';
-import { getSlateBlocks } from '../utils/blockInfoUtils';
-import { isBulletElement } from '../types/slate';
+import { Element as SlateElement, Range } from 'slate';
+import { BlockInfo, BulletBlockInfo } from '../classes/BlockInfo';
 
 export const useShortcuts = (editor: CustomEditor) => {
   const HOTKEYS: Record<string, MarkFormat> = {
@@ -155,14 +154,115 @@ export const useShortcuts = (editor: CustomEditor) => {
 
     // on Enter key, insert a new block with type paragraph
     if (event.key === 'Enter') {
-      event.preventDefault();
-
       if (selection) {
+        // check if the selection include multiple blocks
+        const selectedBlocks = Array.from(
+          Editor.nodes(editor, {
+            at: selection,
+            match: (n) => SlateElement.isElement(n),
+          }),
+        );
+
+        // If multiple blocks are selected or selection is not collapsed
+        if (selectedBlocks.length > 1 || !Range.isCollapsed(selection)) {
+          event.preventDefault();
+
+          const start = Range.start(selection);
+          const end = Range.end(selection);
+          const [_, firstPath] = selectedBlocks[0];
+          const firstBlockPath = firstPath[0];
+          const lastBlock = selectedBlocks[selectedBlocks.length - 1];
+
+          // Get fragments instead of just text
+          const beforeFragment = Editor.fragment(editor, {
+            anchor: { path: [...firstPath, 0], offset: 0 },
+            focus: start,
+          });
+
+          const afterFragment = Editor.fragment(editor, {
+            anchor: end,
+            focus: {
+              // Get the path to the last text node in the last block
+              path: [
+                ...lastBlock[1],
+                (lastBlock[0] as CustomElement).children.length - 1,
+              ],
+              // Get the length of the last text node
+              offset: (
+                (lastBlock[0] as CustomElement).children[
+                  (lastBlock[0] as CustomElement).children.length - 1
+                ] as Text
+              ).text.length,
+            },
+          });
+
+          const updatedBeforeFragment =
+            updateElementBlockInfoWithNewElement(beforeFragment);
+          const updatedAfterFragment = updateElementBlockInfoWithNewElement(
+            afterFragment,
+            true,
+          );
+
+          Editor.withoutNormalizing(editor, () => {
+            // Remove all selected blocks
+            for (let i = selectedBlocks.length - 1; i >= 0; i--) {
+              const [, path] = selectedBlocks[i];
+              Transforms.removeNodes(editor, { at: path });
+            }
+
+            let addedFirstBlock = false;
+
+            const updatedBeforeFragmentElements =
+              updatedBeforeFragment as CustomElement[];
+
+            // Insert first block with formatted text if needed
+            if (
+              updatedBeforeFragmentElements.length > 0 &&
+              updatedBeforeFragmentElements[0].children.length === 1 &&
+              updatedBeforeFragmentElements[0].children[0].text === '' &&
+              updatedBeforeFragmentElements[0].type === BlockType.TITLE
+            ) {
+              Transforms.insertNodes(editor, updatedBeforeFragment, {
+                at: [firstBlockPath],
+              });
+              addedFirstBlock = true;
+            } else if (
+              updatedBeforeFragmentElements.length > 0 &&
+              updatedBeforeFragmentElements[0].children.length >= 1 &&
+              updatedBeforeFragmentElements[0].children[0].text !== ''
+            ) {
+              Transforms.insertNodes(editor, updatedBeforeFragment, {
+                at: [firstBlockPath],
+              });
+              addedFirstBlock = true;
+            }
+
+            // Insert second block with formatted text
+            Transforms.insertNodes(editor, updatedAfterFragment, {
+              at: [firstBlockPath + (addedFirstBlock ? 1 : 0)],
+            });
+
+            // Move cursor to start of second block
+            Transforms.select(editor, {
+              path: [firstBlockPath + (addedFirstBlock ? 1 : 0), 0],
+              offset: 0,
+            });
+          });
+          return;
+        }
+
         const [node] = Editor.node(editor, selection);
         const path = selection.anchor.path.slice(0, -1);
         const block = createBlock();
+        const originalElement = editor.children[path[0]] as CustomElement;
+        const originalBlock = originalElement.block;
 
-        if (Text.isText(node)) {
+        if (
+          originalBlock.type !== BlockType.IMAGE &&
+          originalBlock.type !== BlockType.FORMULA &&
+          Text.isText(node)
+        ) {
+          event.preventDefault();
           const isEmpty = node.text.length === 0;
           const start = selection.anchor.offset === 0 && !isEmpty;
           const end = selection.anchor.offset === node.text.length || isEmpty;
@@ -214,42 +314,48 @@ export const useShortcuts = (editor: CustomEditor) => {
             });
           } else {
             // Split the current block
-            const beforeText = node.text.slice(0, selection.anchor.offset);
-            const afterText = node.text.slice(selection.anchor.offset);
             const newPath = [path[0] + 1];
             const originalElement = editor.children[path[0]];
-            const originalBlock = (originalElement as CustomElement)
-              .block as BlockInfo;
-            originalBlock.setChildren([{ text: beforeText }]);
-            console.log(beforeText);
-            console.log(afterText);
 
-            // Combine the transforms into a single operation using Editor.withoutNormalizing
+            // Get all the children with their formatting
+            const children = (originalElement as CustomElement).children;
+            const splitPoint = Editor.point(editor, selection);
+            const [, firstNodePath] = Editor.node(editor, path);
+
+            const beforeFragment = Editor.fragment(editor, {
+              anchor: { path: [...firstNodePath, 0], offset: 0 },
+              focus: splitPoint,
+            });
+
+            const updatedBeforeFragment =
+              updateElementBlockInfoWithNewElement(beforeFragment);
+
+            const afterFragment = Editor.fragment(editor, {
+              anchor: splitPoint,
+              focus: {
+                path: [...firstNodePath, children.length - 1],
+                offset: (children[children.length - 1] as Text).text.length,
+              },
+            });
+
+            const updatedAfterFragment = updateElementBlockInfoWithNewElement(
+              afterFragment,
+              true,
+            );
+
             Editor.withoutNormalizing(editor, () => {
-              // Delete existing content
-              Transforms.delete(editor, {
-                at: {
-                  path: [...path, 0],
-                  offset: selection.anchor.offset,
-                },
-                distance: node.text.length - selection.anchor.offset,
+              // Remove the original node
+              Transforms.removeNodes(editor, { at: path });
+
+              // Insert first block with before fragment
+              Transforms.insertNodes(editor, updatedBeforeFragment, {
+                at: path,
               });
 
-              // Insert the new block
-              Transforms.insertNodes(
-                editor,
-                {
-                  type: block.type,
-                  children: [{ text: afterText }],
-                  editable: true,
-                  block: createBlock(block.type, {
-                    children: [{ text: afterText }],
-                  }),
-                  showDropIndicator: false,
-                  index: path[0] + 1,
-                },
-                { at: newPath },
-              );
+              // Insert second block with after fragment
+              Transforms.insertNodes(editor, updatedAfterFragment, {
+                at: newPath,
+              });
 
               // Move cursor to start of second block
               Transforms.select(editor, {
@@ -258,7 +364,216 @@ export const useShortcuts = (editor: CustomEditor) => {
               });
             });
           }
+          return;
         }
+
+        if (
+          originalBlock.type === BlockType.IMAGE ||
+          originalBlock.type === BlockType.FORMULA
+        ) {
+          console.log('image or formula');
+          event.preventDefault();
+          const newPath = [path[0] + 1];
+          Editor.withoutNormalizing(editor, () => {
+            // Insert below current block
+            Transforms.insertNodes(
+              editor,
+              {
+                type: block.type,
+                children: block.block.children,
+                editable: true,
+                block: block,
+                showDropIndicator: false,
+                index: path[0] + 1,
+              },
+              { at: newPath },
+            );
+
+            // Move cursor to new block
+            Transforms.select(editor, {
+              path: [...newPath, 0],
+              offset: 0,
+            });
+          });
+        }
+      }
+    }
+
+    if (event.key === 'Backspace') {
+      if (selection) {
+        const path = selection.anchor.path.slice(0, -1);
+        const currentElement = editor.children[path[0]] as CustomElement;
+        const selectedBlocks = Array.from(
+          Editor.nodes(editor, {
+            at: selection,
+            match: (n) => SlateElement.isElement(n),
+          }),
+        );
+
+        // If multiple blocks are selected and all texts in title are selected, create a new empty title block with remaining text
+        if (selectedBlocks.length > 1 || !Range.isCollapsed(selection)) {
+          if (
+            (selectedBlocks[0][0] as CustomElement).block.type ===
+            BlockType.TITLE
+          ) {
+            const start = Range.start(selection);
+            const end = Range.end(selection);
+            const [_, firstPath] = selectedBlocks[0];
+            const firstBlockPath = firstPath[0];
+            const lastBlock = selectedBlocks[selectedBlocks.length - 1];
+
+            // Get fragments instead of just text
+            const beforeFragment = Editor.fragment(editor, {
+              anchor: { path: [...firstPath, 0], offset: 0 },
+              focus: start,
+            });
+
+            const afterFragment = Editor.fragment(editor, {
+              anchor: end,
+              focus: {
+                // Get the path to the last text node in the last block
+                path: [
+                  ...lastBlock[1],
+                  (lastBlock[0] as CustomElement).children.length - 1,
+                ],
+                // Get the length of the last text node
+                offset: (
+                  (lastBlock[0] as CustomElement).children[
+                    (lastBlock[0] as CustomElement).children.length - 1
+                  ] as Text
+                ).text.length,
+              },
+            });
+
+            const updatedBeforeFragment =
+              updateElementBlockInfoWithNewElement(beforeFragment);
+            const updatedTitleFragment =
+              updateElementBlockInfoWithTitle(afterFragment);
+
+            const updatedBeforeFragmentElements =
+              updatedBeforeFragment as CustomElement[];
+
+            if (
+              updatedBeforeFragmentElements.length > 0 &&
+              updatedBeforeFragmentElements[0].children.length === 1 &&
+              updatedBeforeFragmentElements[0].children[0].text === ''
+            ) {
+              // If at start of title with no selection, prevent deletion
+              event.preventDefault();
+              Editor.withoutNormalizing(editor, () => {
+                for (let i = selectedBlocks.length - 1; i >= 0; i--) {
+                  const [, path] = selectedBlocks[i];
+                  Transforms.removeNodes(editor, { at: path });
+                }
+                Transforms.insertNodes(editor, updatedTitleFragment, {
+                  at: [firstBlockPath],
+                });
+                Transforms.select(editor, {
+                  path: [0, 0],
+                  offset: 0,
+                });
+              });
+              return;
+            }
+          }
+        }
+
+        if (selection.anchor.offset === 0) {
+          // If current block is a bullet, try to decrease level
+          if (currentElement.block.type === BlockType.BULLET) {
+            // Only handle when cursor is at start
+            event.preventDefault();
+            const bulletBlock = currentElement.block as BulletBlockInfo;
+            if (bulletBlock.level > 0) {
+              bulletBlock.setLevel(bulletBlock.level - 1);
+
+              Editor.withoutNormalizing(editor, () => {
+                // Remove the old node
+                Transforms.removeNodes(editor, { at: path });
+
+                // Insert the new node with updated level
+                Transforms.insertNodes(
+                  editor,
+                  {
+                    type: BlockType.BULLET,
+                    children: currentElement.children,
+                    editable: true,
+                    block: bulletBlock,
+                    showDropIndicator: false,
+                    index: path[0],
+                  },
+                  { at: path },
+                );
+
+                // Restore selection
+                Transforms.select(editor, {
+                  path: [...path, 0],
+                  offset: 0,
+                });
+              });
+              return;
+            } else if (bulletBlock.level === 0) {
+              const newBlock = changeBlockType(
+                bulletBlock,
+                BlockType.PARAGRAPH,
+              );
+              Editor.withoutNormalizing(editor, () => {
+                Transforms.removeNodes(editor, { at: path });
+                Transforms.insertNodes(
+                  editor,
+                  {
+                    type: BlockType.PARAGRAPH,
+                    children: currentElement.children,
+                    editable: true,
+                    block: newBlock,
+                    showDropIndicator: false,
+                    index: path[0],
+                  },
+                  { at: path },
+                );
+                Transforms.select(editor, {
+                  path: [...path, 0],
+                  offset: 0,
+                });
+              });
+              return;
+            }
+          }
+
+          // Check if there's a previous block
+          if (path[0] > 0) {
+            const previousElement = editor.children[
+              path[0] - 1
+            ] as CustomElement;
+
+            // If previous block is image or formula, remove current block
+            if (
+              previousElement.block.type === BlockType.IMAGE ||
+              previousElement.block.type === BlockType.FORMULA
+            ) {
+              // Only handle when cursor is at start
+              event.preventDefault();
+              Editor.withoutNormalizing(editor, () => {
+                // Remove the current block
+                Transforms.removeNodes(editor, { at: [path[0] - 1] });
+
+                // Get the text length of the previous text block
+                const prevTextBlock = editor.children[
+                  path[0] - 2
+                ] as CustomElement;
+                const prevTextLength = prevTextBlock.children[0].text.length;
+
+                // Move cursor to end of previous block
+                Transforms.select(editor, {
+                  path: [path[0] - 2, 0],
+                  offset: prevTextLength, // Set cursor to end of text
+                });
+              });
+              return;
+            }
+          }
+        }
+        return;
       }
     }
   };

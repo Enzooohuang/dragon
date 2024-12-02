@@ -95,6 +95,10 @@ function TargetEditor({
       const firstParagraph = createBlock(BlockType.PARAGRAPH);
       onAddBlock([block, firstParagraph]);
     }
+    if (blocks.length === 1 && blocks[0].type === BlockType.TITLE) {
+      const firstParagraph = createBlock(BlockType.PARAGRAPH);
+      onAddBlock([...blocks, firstParagraph]);
+    }
   }, [blocks, onAddBlock]);
 
   const isOverWhiteSpace = (

@@ -9,6 +9,7 @@ import { KeyboardEvent } from 'react';
 import { BlockInfo } from '../classes/BlockInfo';
 import { StatusType } from '../enums/StatusType';
 import { CustomText, CustomElement } from '../types/slate';
+import { Descendant } from 'slate';
 
 export const getBlockType = (block: BlockInfo): BlockType => {
   //   if (block.type) return block.type;
@@ -169,6 +170,48 @@ export const changeBlockType = (
   const newBlock = blockInfo.clone();
   newBlock.setType(newType);
   return newBlock;
+};
+
+export const updateElementBlockInfoWithNewElement = (
+  elements: Descendant[],
+  shouldUpdateType: boolean = false,
+): Descendant[] => {
+  let result: Descendant[] = [];
+  elements.forEach((ele) => {
+    const element = ele as CustomElement;
+    const block = element.block as BlockInfo;
+    const clonedBlock = block.clone();
+    const children = element.children;
+    clonedBlock.setChildren(children);
+    if (shouldUpdateType && element.type === BlockType.TITLE) {
+      clonedBlock.setType(BlockType.PARAGRAPH);
+    }
+    result.push({
+      ...element,
+      block: clonedBlock,
+    });
+  });
+  return result;
+};
+
+export const updateElementBlockInfoWithTitle = (
+  elements: Descendant[],
+): Descendant[] => {
+  let result: Descendant[] = [];
+  elements.forEach((ele) => {
+    const element = ele as CustomElement;
+    const block = element.block as BlockInfo;
+    const clonedBlock = block.clone();
+    const children = element.children;
+    clonedBlock.setChildren(children);
+    clonedBlock.setType(BlockType.TITLE);
+    result.push({
+      ...element,
+      block: clonedBlock,
+      type: BlockType.TITLE,
+    });
+  });
+  return result;
 };
 
 export const handleBulletBlockKeyDown = (

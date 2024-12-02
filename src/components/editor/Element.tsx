@@ -52,7 +52,11 @@ const Element = ({
       break;
     case BlockType.IMAGE:
       block = (
-        <div className="flex justify-center items-center">
+        <div
+          className="flex justify-center items-center"
+          contentEditable={false}
+          {...attributes}
+        >
           <img
             src={(element.block as ImageBlockInfo).image}
             className="max-w-full max-h-full"

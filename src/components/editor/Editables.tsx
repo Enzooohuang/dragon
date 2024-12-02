@@ -170,16 +170,21 @@ export const Editables = ({
         const path = ReactEditor.findPath(editor, element);
         const newPath = Path.next(path);
 
-        // Insert the new block after the current one
-        Transforms.insertNodes(editor, getSlateBlocks([newBlock], true, null), {
-          at: Path.next(path),
-        });
+        SlateEditor.withoutNormalizing(editor, () => {
+          // Insert the new block after the current one
+          Transforms.insertNodes(
+            editor,
+            getSlateBlocks([newBlock], true, null),
+            {
+              at: Path.next(path),
+            },
+          );
 
-        // Use ReactEditor.focus() and delay the selection
-        ReactEditor.focus(editor);
-        setTimeout(() => {
-          Transforms.select(editor, SlateEditor.start(editor, newPath));
-        }, 100);
+          Transforms.select(editor, {
+            path: [...newPath, 0],
+            offset: 0,
+          });
+        });
 
         setOpenPanelIndex(null);
       };
@@ -320,15 +325,17 @@ export const Editables = ({
           const maxIndex = editor.children.length - numBlocks;
           const dropIndex = Math.min(action.indexTo, maxIndex + numBlocks);
 
-          // Remove nodes from bottom to top
-          for (let i = endIndex; i >= startIndex; i--) {
-            Transforms.removeNodes(editor, { at: [i] });
-          }
+          SlateEditor.withoutNormalizing(editor, () => {
+            // Remove nodes from bottom to top
+            for (let i = endIndex; i >= startIndex; i--) {
+              Transforms.removeNodes(editor, { at: [i] });
+            }
 
-          // Insert at the correct position
-          const insertAt = Math.min(dropIndex, editor.children.length);
-          Transforms.insertNodes(editor, nodesToMove, {
-            at: [insertAt],
+            // Insert at the correct position
+            const insertAt = Math.min(dropIndex, editor.children.length);
+            Transforms.insertNodes(editor, nodesToMove, {
+              at: [insertAt],
+            });
           });
         }
       } catch (error) {
