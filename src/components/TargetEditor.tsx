@@ -1,46 +1,9 @@
-import {
-  Droppable,
-  Draggable,
-  DraggableProvided,
-  DraggableStateSnapshot,
-  DroppableProvided,
-} from 'react-beautiful-dnd';
-import {
-  useEffect,
-  useState,
-  useRef,
-  MouseEvent,
-  KeyboardEvent,
-  useCallback,
-} from 'react';
-import {
-  ImageBlock,
-  LaTeXBlock,
-  BulletBlock,
-  RichTextBlock,
-} from './editor/TextBlocks';
-import {
-  createBlock,
-  handleImageAndLatexBlockKeyDown,
-  handleEnterKeyDown,
-  handleBackspaceKeyDown,
-  handleArrowKeyDown,
-  handleBulletBlockKeyDown,
-} from '../utils/blockUtils';
-import BlockOptionsPanel from './BlockOptionsPanel';
-import { DroppableId } from '../enums/DroppableId';
-import {
-  RichTextBlockInfo,
-  BulletBlockInfo,
-  BlockInfo,
-  ImageBlockInfo,
-} from '../classes/BlockInfo';
+import { useEffect, useState, useCallback } from 'react';
+import { createBlock } from '../utils/blockUtils';
+import { BlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
-import { StatusType } from '../enums/StatusType';
 import { Editables } from './editor/Editables';
-import { useSlate } from 'slate-react';
 import '../styles/TargetEditor.css';
-import { Transforms, Editor, Selection } from 'slate';
 import { parseDataToElements } from '../utils/blockInfoUtils';
 import { Descendant } from 'slate';
 import { ActionType } from '../enums/ActionType';
@@ -49,25 +12,9 @@ import { CustomElement } from '../types/slate';
 
 interface TargetEditorProps {
   blocks: BlockInfo[];
-  onTextChange: (id: string, newText: string) => void;
   onAddBlock: (blocks: BlockInfo[]) => void;
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
-  onEditBlock: (block: BlockInfo | null) => void;
-  editingBlock: BlockInfo | null;
   onUpdateHTML?: (html: string) => void;
-}
-
-interface BlockProps {
-  block: BlockInfo;
-  text?: string;
-  onKeyDown: (
-    e: KeyboardEvent<HTMLElement>,
-    selection?: Selection | null,
-  ) => void;
-  editable: boolean;
-  isEditing: boolean;
-  onStyleChange: (blockId: string, newType: BlockType) => void;
-  image?: string;
 }
 
 export interface Action {
@@ -79,10 +26,7 @@ export interface Action {
 
 function TargetEditor({
   blocks,
-  onTextChange,
   onAddBlock,
-  onEditBlock,
-  editingBlock,
   onUpdateBlocks,
   onUpdateHTML,
 }: TargetEditorProps): JSX.Element {
@@ -97,7 +41,7 @@ function TargetEditor({
       const block = createBlock(BlockType.TITLE);
       const firstParagraph = createBlock(BlockType.PARAGRAPH);
       onAddBlock([block, firstParagraph]);
-    } else if (blocks.length === 1 && blocks[0].type !== BlockType.TITLE) {
+    } else if (blocks[0].type !== BlockType.TITLE) {
       const titleBlock = createBlock(BlockType.TITLE);
       onAddBlock([titleBlock, ...blocks]);
     } else if (blocks.length === 1 && blocks[0].type === BlockType.TITLE) {
@@ -167,11 +111,10 @@ function TargetEditor({
   const handleDragOver = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      const text = event.dataTransfer;
       const dropIndicatorElementID = getDropIndicatorElementID(event);
       setShowDropIndicatorOnElementID(dropIndicatorElementID);
     },
-    [blocks],
+    [getDropIndicatorElementID],
   );
 
   const handleDragLeave = useCallback(() => {
@@ -197,8 +140,6 @@ function TargetEditor({
       try {
         const data = JSON.parse(event.dataTransfer.getData('application/json'));
         const newElements = parseDataToElements(data, true);
-
-        console.log('newElements', newElements);
 
         if (data[0].sourceEditor === 'source') {
           setAction({

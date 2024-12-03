@@ -1,6 +1,6 @@
 import { Editor, Text } from 'slate';
 import { Transforms } from 'slate';
-import { CustomEditor, CustomText } from '../types/slate';
+import { CustomEditor } from '../types/slate';
 import {
   createBlock,
   changeBlockType,
@@ -48,7 +48,12 @@ export const useShortcuts = (editor: CustomEditor) => {
     const { selection } = editor;
     // bullet shortcut
     if (event.key === ' ') {
-      if (selection && selection.anchor.offset > 0) {
+      console.log(selection);
+      if (
+        selection &&
+        selection.anchor.path[1] === 0 && // this makes sure the cursor is at the start of a block, no other markers before this
+        selection.anchor.offset > 0
+      ) {
         const [node] = Editor.node(editor, selection);
         if (Text.isText(node)) {
           const text = node.text;
@@ -114,40 +119,48 @@ export const useShortcuts = (editor: CustomEditor) => {
     if (event.key === 'Tab') {
       event.preventDefault();
       if (selection) {
-        const path = selection.anchor.path.slice(0, -1);
+        const path = selection.anchor.path;
         const originalElement = editor.children[path[0]] as CustomElement;
         const originalBlock = originalElement.block;
 
         if (originalBlock.type === BlockType.BULLET) {
           const block = originalBlock as BulletBlockInfo;
-          if (block.level < 5) {
-            block.setLevel(block.level + 1);
-
-            Editor.withoutNormalizing(editor, () => {
-              // Remove the old node
-              Transforms.removeNodes(editor, { at: path });
-
-              // Insert the new node with updated level
-              Transforms.insertNodes(
-                editor,
-                {
-                  type: BlockType.BULLET,
-                  children: originalElement.children,
-                  editable: true,
-                  block: block,
-                  showDropIndicator: false,
-                  index: path[0],
-                },
-                { at: path },
-              );
-
-              // Restore selection
-              Transforms.select(editor, {
-                path: [...path, 0],
-                offset: selection.anchor.offset,
-              });
-            });
+          // Check if shift is being held
+          if (event.shiftKey) {
+            // Reduce level if above 0
+            if (block.level > 0) {
+              block.setLevel(block.level - 1);
+            }
+          } else {
+            // Original increase level logic
+            if (block.level < 5) {
+              block.setLevel(block.level + 1);
+            }
           }
+
+          Editor.withoutNormalizing(editor, () => {
+            // Remove the old node
+            Transforms.removeNodes(editor, { at: [path[0]] });
+
+            // Insert the new node with updated level
+            Transforms.insertNodes(
+              editor,
+              {
+                type: BlockType.BULLET,
+                children: originalElement.children,
+                editable: true,
+                block: block,
+                showDropIndicator: false,
+                index: path[0],
+              },
+              { at: [path[0]] },
+            );
+
+            Transforms.select(editor, {
+              path: path,
+              offset: selection.anchor.offset,
+            });
+          });
         }
       }
     }
@@ -264,31 +277,71 @@ export const useShortcuts = (editor: CustomEditor) => {
         ) {
           event.preventDefault();
           const isEmpty = node.text.length === 0;
-          const start = selection.anchor.offset === 0 && !isEmpty;
-          const end = selection.anchor.offset === node.text.length || isEmpty;
+          const start =
+            selection.anchor.path[1] === 0 &&
+            selection.anchor.offset === 0 &&
+            !isEmpty;
+
+          const end =
+            (selection.anchor.path[1] === originalElement.children.length - 1 &&
+              selection.anchor.offset === node.text.length) ||
+            isEmpty;
 
           if (start) {
-            Editor.withoutNormalizing(editor, () => {
-              // Insert above current block
-              Transforms.insertNodes(
-                editor,
-                {
-                  type: block.type,
-                  children: block.block.children,
-                  editable: true,
-                  block: block,
-                  showDropIndicator: false,
-                  index: path[0],
-                },
-                { at: path },
-              );
+            if (originalBlock.type === BlockType.TITLE) {
+              Editor.withoutNormalizing(editor, () => {
+                // Create a new paragraph block with the same text content
+                const newBlock = changeBlockType(
+                  originalBlock,
+                  BlockType.PARAGRAPH,
+                );
 
-              // Keep cursor at start of original block
-              Transforms.select(editor, {
-                path: [...path.slice(0, -1), path[path.length - 1] + 1, 0],
-                offset: 0,
+                // Remove the title block
+                Transforms.removeNodes(editor, { at: path });
+
+                // Insert the new paragraph block
+                Transforms.insertNodes(
+                  editor,
+                  {
+                    type: BlockType.PARAGRAPH,
+                    children: originalElement.children,
+                    editable: true,
+                    block: newBlock,
+                    showDropIndicator: false,
+                    index: path[0],
+                  },
+                  { at: path },
+                );
+
+                // Keep cursor at the start of the new block
+                Transforms.select(editor, {
+                  path: [path[0] + 1, 0],
+                  offset: 0,
+                });
               });
-            });
+            } else {
+              Editor.withoutNormalizing(editor, () => {
+                // Insert above current block
+                Transforms.insertNodes(
+                  editor,
+                  {
+                    type: block.type,
+                    children: block.block.children,
+                    editable: true,
+                    block: block,
+                    showDropIndicator: false,
+                    index: path[0],
+                  },
+                  { at: path },
+                );
+
+                // Keep cursor at start of original block
+                Transforms.select(editor, {
+                  path: [...path.slice(0, -1), path[path.length - 1] + 1, 0],
+                  offset: 0,
+                });
+              });
+            }
           } else if (end) {
             const newPath = [path[0] + 1];
             Editor.withoutNormalizing(editor, () => {
@@ -478,7 +531,11 @@ export const useShortcuts = (editor: CustomEditor) => {
           }
         }
 
-        if (selection.anchor.offset === 0) {
+        if (
+          selection.anchor.path[1] === 0 &&
+          selection.anchor.offset === 0 &&
+          Range.isCollapsed(selection)
+        ) {
           // If current block is a bullet, try to decrease level
           if (currentElement.block.type === BlockType.BULLET) {
             // Only handle when cursor is at start
@@ -551,25 +608,61 @@ export const useShortcuts = (editor: CustomEditor) => {
               previousElement.block.type === BlockType.IMAGE ||
               previousElement.block.type === BlockType.FORMULA
             ) {
+              const prevPrevElement = editor.children[
+                path[0] - 2
+              ] as CustomElement;
               // Only handle when cursor is at start
               event.preventDefault();
               Editor.withoutNormalizing(editor, () => {
+                if (
+                  currentElement.children.length === 1 &&
+                  currentElement.children[0].text === ''
+                ) {
+                  Transforms.removeNodes(editor, { at: [path[0]] });
+                }
                 // Remove the current block
                 Transforms.removeNodes(editor, { at: [path[0] - 1] });
 
-                // Get the text length of the previous text block
-                const prevTextBlock = editor.children[
-                  path[0] - 2
-                ] as CustomElement;
-                const prevTextLength = prevTextBlock.children[0].text.length;
-
                 // Move cursor to end of previous block
                 Transforms.select(editor, {
-                  path: [path[0] - 2, 0],
-                  offset: prevTextLength, // Set cursor to end of text
+                  path: [path[0] - 2, prevPrevElement.children.length - 1],
+                  offset:
+                    prevPrevElement.children[
+                      prevPrevElement.children.length - 1
+                    ].text.length,
                 });
               });
               return;
+            } else if (previousElement.block.type === BlockType.TITLE) {
+              // If current block has content and previous title is empty, merge them
+              if (
+                previousElement.children.length === 1 &&
+                previousElement.children[0].text === '' &&
+                currentElement.children.length > 0
+              ) {
+                event.preventDefault();
+                Editor.withoutNormalizing(editor, () => {
+                  // Remove the empty title block
+                  Transforms.removeNodes(editor, { at: [path[0] - 1] });
+
+                  // Convert current block to title
+                  const newTitleBlock = changeBlockType(
+                    currentElement.block,
+                    BlockType.TITLE,
+                  );
+
+                  // Update current block to be a title
+                  Transforms.setNodes(
+                    editor,
+                    {
+                      type: BlockType.TITLE,
+                      block: newTitleBlock,
+                    },
+                    { at: [path[0] - 1] },
+                  );
+                });
+                return;
+              }
             }
           }
         }

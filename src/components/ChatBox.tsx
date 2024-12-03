@@ -1,11 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useRef,
-  DragEvent,
-  KeyboardEvent,
-} from 'react';
-import AIicon from '../assets/aiicon.svg';
+import React, { useState, DragEvent } from 'react';
 import uploadIcon from '../assets/uploadfile.svg';
 import editIcon from '../assets/editing.svg';
 import { BlockType } from '../enums/BlockType';
@@ -17,9 +10,7 @@ import {
   parseAIResponseToBlocks,
 } from '../utils/blockInfoUtils';
 import { CustomElement } from '../types/slate';
-import { Descendant } from 'slate';
 import axios from 'axios';
-import { CircularProgress } from '@mui/material';
 import ChatBar from './ChatBar';
 
 interface ChatBoxProps {
@@ -46,7 +37,6 @@ function ChatBox({
   >(new Map());
   const [message, setMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const editableRef = useRef<HTMLDivElement>(null);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -185,8 +175,6 @@ function ChatBox({
       })),
     };
 
-    console.log(messageData);
-
     try {
       const response = await axios.post(
         'http://127.0.0.1:8000/api/get-ai-response/',
@@ -199,6 +187,7 @@ function ChatBox({
 
       const newBlocks = parseAIResponseToBlocks(response.data.ai_response);
       replaceBlocks(newBlocks);
+      onRemoveSelectedBlocks();
     } catch (error) {
       console.error('API call failed:', error);
     } finally {
@@ -208,20 +197,6 @@ function ChatBox({
     // Clear the input and dropped blocks after sending
     setMessage('');
     setDroppedBlocksMap(new Map());
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      if (message.trim() === '') return;
-      onAcceptBlocks();
-      onSendMessage();
-
-      // Clear the contentEditable div
-      if (editableRef.current) {
-        editableRef.current.textContent = '';
-      }
-    }
   };
 
   return (

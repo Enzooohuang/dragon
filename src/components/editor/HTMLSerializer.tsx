@@ -1,6 +1,11 @@
 import { Editor, Node, Element as SlateElement, Text } from 'slate';
 import { BlockType } from '../../enums/BlockType';
-import { ImageBlockInfo, BulletBlockInfo } from '../../classes/BlockInfo';
+import {
+  BlockInfo,
+  ImageBlockInfo,
+  BulletBlockInfo,
+} from '../../classes/BlockInfo';
+import katex from 'katex';
 
 const getBulletSymbol = (level: number): string => {
   if (level % 4 === 0) return '●';
@@ -42,6 +47,15 @@ const serializeNode = (node: Node): string => {
       return `<div class="flex justify-center items-center my-6">
         <img src="${imageInfo.image}" class="max-w-full max-h-full" alt="document" />
       </div>`;
+    case BlockType.FORMULA:
+      const formulaInfo = node.block as BlockInfo;
+      const latex = formulaInfo.block.children[0].text;
+      const renderedFormula = katex.renderToString(latex, {
+        displayMode: true,
+        throwOnError: false,
+        output: 'mathml',
+      });
+      return `<div class="formula-block">${renderedFormula}</div>`;
     case BlockType.BULLET:
       const indentLevel = (node.block as BulletBlockInfo).level || 0;
       const bulletSymbol = getBulletSymbol(indentLevel);

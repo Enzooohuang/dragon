@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { DragDropContext, DropResult } from 'react-beautiful-dnd';
 import { useLocation } from 'react-router-dom';
 import SourceEditor from './SourceEditor';
 import TargetEditor from './TargetEditor';
 import { parseTextIntoBlocks } from '../utils/textParser';
 import { BlockType } from '../enums/BlockType';
-import ChatBox from './ChatBox';
 import Divider from './Divider';
 import logo from '../assets/logo.svg';
 import smartSearchIcon from '../assets/smartsearch.svg';
@@ -15,7 +13,6 @@ import exportIcon from '../assets/export.svg';
 import shareIcon from '../assets/share.svg';
 import moreIcon from '../assets/more.svg';
 import collapseIcon from '../assets/collapse.svg';
-import { DroppableId } from '../enums/DroppableId';
 import { BlockInfo } from '../classes/BlockInfo';
 import '../styles/Workspace.css';
 import { useScrollable } from '../hooks/useScrollable';
@@ -29,19 +26,13 @@ interface SourceBlocksMap {
   chat: BlockInfo[];
 }
 
-interface WorkspaceProps {}
-
 function Workspace(): JSX.Element {
   const location = useLocation();
   const [sourceBlocksMap, setSourceBlocksMap] = useState<SourceBlocksMap>({
     input: [],
     chat: [],
   });
-  const [leftBlocks, setLeftBlocks] = useState<BlockInfo[]>([]);
   const [rightBlocks, setRightBlocks] = useState<BlockInfo[]>([]);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [droppedBlocks, setDroppedBlocks] = useState<BlockInfo[]>([]);
-  const [editingBlock, setEditingBlock] = useState<BlockInfo | null>(null);
   const [mode, setMode] = useState<'input' | 'chat'>('input');
   const [html, setHtml] = useState<string>('');
   const [showActionsDropdown, setShowActionsDropdown] =
@@ -64,12 +55,6 @@ function Workspace(): JSX.Element {
       : [];
     setSourceBlocksMap((prev) => ({ ...prev, input: initialBlocks }));
   }, [location.state]);
-
-  useEffect(() => {
-    if (sourceBlocksMap && sourceBlocksMap[mode]) {
-      setLeftBlocks(sourceBlocksMap[mode]);
-    }
-  }, [mode, sourceBlocksMap]);
 
   useEffect(() => {
     const checkWidth = () => {
@@ -96,138 +81,12 @@ function Workspace(): JSX.Element {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleDragStart = (): void => {
-    setIsDragging(true);
-  };
-
-  const handleDragEnd = (result: DropResult): void => {
-    setIsDragging(false);
-    const { source, destination } = result;
-
-    if (!destination) {
-      return;
-    }
-
-    if (source.droppableId === DroppableId.LEFT) {
-      if (destination.droppableId === DroppableId.CHAT) {
-        const sourceBlock = leftBlocks[source.index];
-        const isDuplicate = droppedBlocks.some(
-          (block) => block.id === sourceBlock.id,
-        );
-        if (!isDuplicate) {
-          setDroppedBlocks([...droppedBlocks, sourceBlock]);
-        }
-        return;
-      }
-
-      if (destination.droppableId === DroppableId.RIGHT) {
-        const sourceBlock = leftBlocks[source.index];
-        const newBlock = sourceBlock.clone();
-
-        const newRightBlocks = Array.from(rightBlocks);
-        newRightBlocks.splice(destination.index, 0, newBlock);
-        setRightBlocks(newRightBlocks);
-      }
-    }
-
-    if (
-      source.droppableId === DroppableId.RIGHT &&
-      destination.droppableId === DroppableId.RIGHT
-    ) {
-      const newBlocks = Array.from(rightBlocks);
-      const [removed] = newBlocks.splice(source.index, 1);
-      newBlocks.splice(destination.index, 0, removed);
-      setRightBlocks(newBlocks);
-    }
-  };
-
-  const handleTextChange = (id: string, newText: string): void => {
-    // setRightBlocks(
-    //   rightBlocks.map(block => {
-    //     if (block.id === id) {
-    //       return { ...block, text: newText };
-    //     }
-    //     return block;
-    //   })
-    // );
-  };
-
   const addNewBlock = (newBlocks: BlockInfo[]): void => {
     setRightBlocks(newBlocks);
   };
 
-  const handleRemoveBlock = (blockId: string): void => {
-    setDroppedBlocks(droppedBlocks.filter((block) => block.id !== blockId));
-  };
-
-  const handleClearEditingBlock = (): void => {
-    setEditingBlock(null);
-  };
-
   const onUpdateBlocks = (blocks: BlockInfo[]): void => {
-    console.log(blocks.length);
     setRightBlocks(blocks);
-  };
-
-  const handleUpdateBlocks = (
-    editingId: string | null,
-    updatedBlocks: BlockInfo[] | null,
-    originalBlock?: BlockInfo | null,
-    action?: 'accept' | 'reject',
-    shouldClearEditingBlock = true,
-  ): void => {
-    // if (action === 'accept') {
-    //   setRightBlocks(prevBlocks => {
-    //     const newBlocks = prevBlocks.map(block =>
-    //       block.status === 'pending' ? { ...block, status: 'accepted' } : block
-    //     );
-    //     return newBlocks.filter(block => block.status !== 'old');
-    //   });
-    //   if (shouldClearEditingBlock) {
-    //     handleClearEditingBlock();
-    //   }
-    //   return;
-    // } else if (action === 'reject') {
-    //   if (originalBlock) {
-    //     setRightBlocks(prevBlocks => {
-    //       const newBlocks = prevBlocks.map(block =>
-    //         block.status === 'old' ? { ...block, status: 'accepted' } : block
-    //       );
-    //       return newBlocks.filter(block => block.status !== 'pending');
-    //     });
-    //   } else {
-    //     setRightBlocks(prevBlocks => prevBlocks.filter(block => block.status !== 'pending'));
-    //   }
-    //   if (shouldClearEditingBlock) {
-    //     handleClearEditingBlock();
-    //   }
-    //   return;
-    // }
-    // if (editingId) {
-    //   setRightBlocks(prevBlocks => {
-    //     const editingIndex = prevBlocks.findIndex(block => block.id === editingId);
-    //     if (editingIndex !== -1) {
-    //       const newBlocks = [...prevBlocks];
-    //       newBlocks[editingIndex] = updatedBlocks[0];
-    //       newBlocks.splice(editingIndex + 1, 0, ...updatedBlocks.slice(1));
-    //       const lastBlock = updatedBlocks[updatedBlocks.length - 1];
-    //       setTimeout(() => setEditingBlock(lastBlock), 0);
-    //       return newBlocks;
-    //     }
-    //     return prevBlocks;
-    //   });
-    // } else {
-    //   setRightBlocks(prevBlocks => {
-    //     const newBlocks = [...prevBlocks, ...updatedBlocks];
-    //     const lastBlock = updatedBlocks[updatedBlocks.length - 1];
-    //     setTimeout(() => setEditingBlock(lastBlock), 0);
-    //     return newBlocks;
-    //   });
-    // }
-  };
-
-  const setChatBlocks = (blocks: BlockInfo[]): void => {
-    setSourceBlocksMap((prev) => ({ ...prev, chat: blocks }));
   };
 
   const toggleMode = (): void => {
@@ -239,11 +98,15 @@ function Workspace(): JSX.Element {
   };
 
   const handleExportHTML = (): void => {
+    if (rightBlocks.length === 0) {
+      setShowExportDropdown(false);
+      return;
+    }
     const blob = new Blob([html], { type: 'text/html' });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'document.html';
+    link.download = `${rightBlocks[0].block.children[0].text}.html`;
 
     document.body.appendChild(link);
     link.click();
@@ -254,6 +117,10 @@ function Workspace(): JSX.Element {
   };
 
   const handleExportPDF = async (): Promise<void> => {
+    if (rightBlocks.length === 0) {
+      setShowExportDropdown(false);
+      return;
+    }
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = html;
     tempDiv.style.padding = '20px';
@@ -261,7 +128,7 @@ function Workspace(): JSX.Element {
 
     const opt: Html2PdfOptions = {
       margin: 0.5,
-      filename: 'document.pdf',
+      filename: `${rightBlocks[0].block.children[0].text}.pdf`,
       image: {
         type: 'jpeg',
         quality: 1.0,
@@ -375,12 +242,7 @@ function Workspace(): JSX.Element {
           )}
         </div>
         {mode === 'input' ? (
-          <SourceEditor
-            blocks={sourceBlocksMap.input}
-            isDragging={isDragging}
-            mode={mode}
-            setChatBlocks={setChatBlocks}
-          />
+          <SourceEditor blocks={sourceBlocksMap.input} />
         ) : (
           <QAEditor
             blocks={sourceBlocksMap.chat}
@@ -438,10 +300,7 @@ function Workspace(): JSX.Element {
         </div>
         <TargetEditor
           blocks={rightBlocks}
-          onTextChange={handleTextChange}
           onAddBlock={addNewBlock}
-          onEditBlock={setEditingBlock}
-          editingBlock={editingBlock}
           onUpdateBlocks={onUpdateBlocks}
           onUpdateHTML={setHtml}
         />

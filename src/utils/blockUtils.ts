@@ -86,7 +86,6 @@ export const createBlockFromSlateElement = (
   children: CustomText[],
 ): BlockInfo => {
   let block = element.block;
-  console.log('block', block);
   if (block.type === BlockType.IMAGE) {
     return block;
   }

@@ -21,7 +21,7 @@ interface BlockOptionsPanelProps {
 
 interface Option {
   label: string;
-  type: BlockType;
+  type?: BlockType;
   icon: React.ReactNode;
   onClick: (e: MouseEvent) => void;
 }
@@ -40,7 +40,6 @@ function BlockOptionsPanel({
     if (block.type === BlockType.IMAGE) {
       newOptions.push({
         label: 'Change image',
-        type: BlockType.IMAGE,
         icon: <RiImage2Line className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
@@ -50,7 +49,6 @@ function BlockOptionsPanel({
     } else if (block.type === BlockType.FORMULA) {
       newOptions.push({
         label: 'Change equation',
-        type: BlockType.FORMULA,
         icon: <RiCodeSSlashLine className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();

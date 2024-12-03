@@ -44,3 +44,28 @@
   background-color: rgb(243 244 246);
   border-radius: 0.375rem;
 }
+
+.editor-block {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  white-space: pre-wrap;
+}
+
+/* Only break words that are longer than the container */
+.editor-block > * {
+  max-width: 100%;
+}
+
+/* For extremely long words (longer than container width) */
+.editor-block > * > span {
+  word-break: break-word;
+}
+
+.user-select-all {
+  user-select: all;
+  -webkit-user-select: all; /* Safari */
+  -moz-user-select: all; /* Firefox */
+  -ms-user-select: all; /* IE10+/Edge */
+}

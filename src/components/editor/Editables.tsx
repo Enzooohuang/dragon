@@ -39,6 +39,7 @@ import { createBlock, changeBlockType } from '../../utils/blockUtils';
 import { BlockType } from '../../enums/BlockType';
 import { useDragHandling } from '../../hooks/useDragHandling';
 import { serializeToHTML } from './HTMLSerializer';
+import { useEditorClick } from '../../hooks/useEditorClick';
 
 interface EditablesProps {
   blocks: BlockInfo[];
@@ -77,6 +78,12 @@ export const Editables = ({
     selectedBlocks,
   );
 
+  const { handleEditorClick } = useEditorClick({
+    editor,
+    editorId,
+    onUpdateBlocks,
+  });
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       // Check if the click is on the drag handle itself
@@ -104,164 +111,172 @@ export const Editables = ({
 
   const renderElement = useCallback(
     (props: RenderElementProps) => {
-      const element = props.element as CustomElement;
+      try {
+        const element = props.element as CustomElement;
 
-      const isBlockActive = (editor: CustomEditor, format: BlockFormat) => {
-        let { selection } = editor;
+        const isBlockActive = (editor: CustomEditor, format: BlockFormat) => {
+          let { selection } = editor;
 
-        // If no selection, set selection to current element's path
-        if (!selection) {
+          // If no selection, set selection to current element's path
+          if (!selection) {
+            const path = ReactEditor.findPath(editor, element);
+            selection = {
+              anchor: { path, offset: 0 },
+              focus: { path, offset: 0 },
+            };
+          }
+
+          // Only proceed if we have a valid selection
+          if (selection) {
+            const [match] = Array.from(
+              SlateEditor.nodes(editor, {
+                at: SlateEditor.unhangRange(editor, selection),
+                match: (n) =>
+                  !SlateEditor.isEditor(n) &&
+                  SlateElement.isElement(n) &&
+                  n.type === format,
+              }),
+            );
+
+            return !!match;
+          }
+
+          return false;
+        };
+
+        const toggleBlock = (editor: CustomEditor, format: BlockFormat) => {
+          const isActive = isBlockActive(editor, format);
+
+          if (isActive) {
+            return;
+          } else {
+            // Get the current element's path
+            const path = ReactEditor.findPath(editor, element);
+
+            const block = changeBlockType(element.block, format);
+
+            // Create new properties while preserving existing ones
+            Transforms.setNodes<CustomElement>(
+              editor,
+              {
+                type: format,
+                block: block,
+              },
+              {
+                at: path,
+              },
+            );
+          }
+        };
+
+        const handleStyleChange = (
+          editor: CustomEditor,
+          format: BlockFormat,
+        ) => {
+          toggleBlock(editor, format);
+          setOpenPanelIndex(null);
+        };
+
+        const handleAddBlock = (e: React.MouseEvent) => {
+          e.stopPropagation();
+          const newBlock = createBlock(BlockType.PARAGRAPH);
           const path = ReactEditor.findPath(editor, element);
-          selection = {
-            anchor: { path, offset: 0 },
-            focus: { path, offset: 0 },
-          };
-        }
+          const newPath = Path.next(path);
 
-        // Only proceed if we have a valid selection
-        if (selection) {
-          const [match] = Array.from(
-            SlateEditor.nodes(editor, {
-              at: SlateEditor.unhangRange(editor, selection),
-              match: (n) =>
-                !SlateEditor.isEditor(n) &&
-                SlateElement.isElement(n) &&
-                n.type === format,
-            }),
-          );
+          SlateEditor.withoutNormalizing(editor, () => {
+            // Insert the new block after the current one
+            Transforms.insertNodes(
+              editor,
+              getSlateBlocks([newBlock], true, null),
+              {
+                at: Path.next(path),
+              },
+            );
 
-          return !!match;
-        }
-
-        return false;
-      };
-
-      const toggleBlock = (editor: CustomEditor, format: BlockFormat) => {
-        const isActive = isBlockActive(editor, format);
-
-        if (isActive) {
-          return;
-        } else {
-          // Get the current element's path
-          const path = ReactEditor.findPath(editor, element);
-
-          const block = changeBlockType(element.block, format);
-
-          // Create new properties while preserving existing ones
-          Transforms.setNodes<CustomElement>(
-            editor,
-            {
-              type: format,
-              block: block,
-            },
-            {
-              at: path,
-            },
-          );
-        }
-      };
-
-      const handleStyleChange = (editor: CustomEditor, format: BlockFormat) => {
-        toggleBlock(editor, format);
-        setOpenPanelIndex(null);
-      };
-
-      const handleAddBlock = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        const newBlock = createBlock(BlockType.PARAGRAPH);
-        const path = ReactEditor.findPath(editor, element);
-        const newPath = Path.next(path);
-
-        SlateEditor.withoutNormalizing(editor, () => {
-          // Insert the new block after the current one
-          Transforms.insertNodes(
-            editor,
-            getSlateBlocks([newBlock], true, null),
-            {
-              at: Path.next(path),
-            },
-          );
-
-          Transforms.select(editor, {
-            path: [...newPath, 0],
-            offset: 0,
+            Transforms.select(editor, {
+              path: [...newPath, 0],
+              offset: 0,
+            });
           });
-        });
 
-        setOpenPanelIndex(null);
-      };
+          setOpenPanelIndex(null);
+        };
 
-      return (
-        <Suspense fallback={<Skeleton width={'100%'} height={24} />}>
-          <div className="element-container pb-1" id={element.block.id}>
-            <div
-              className={`flex flex-row block-container group relative ${
-                selectedBlocks?.some((block) => block.index === element.index)
-                  ? 'selected-block'
-                  : ''
-              }`}
-              onDragStart={(e) => handleDragStart(e, element)}
-            >
-              {element.editable && element.showDropIndicator && (
-                <div
-                  className="absolute left-0 right-0 h-0.5 bg-blue-500 -bottom-1 z-10"
-                  style={{
-                    boxShadow: '0 0 0 1px #3b82f6',
-                  }}
-                />
-              )}
-              {element.type === BlockType.TITLE ? (
-                <Element {...props} />
-              ) : (
-                <>
+        return (
+          <Suspense fallback={<Skeleton width={'100%'} height={24} />}>
+            <div className="element-container pb-1" id={element.block.id}>
+              <div
+                className={`flex flex-row block-container group relative ${
+                  selectedBlocks?.some((block) => block.index === element.index)
+                    ? 'selected-block'
+                    : ''
+                }`}
+                onDragStart={(e) => handleDragStart(e, element)}
+              >
+                {element.editable && element.showDropIndicator && (
                   <div
-                    contentEditable={false}
-                    suppressContentEditableWarning
-                    className="relative mr-1 flex flex-row justify-center select-none"
-                    data-drag-handle
-                    draggable={true}
-                    onDragStart={(e) => handleDragHandleStart(e, element)}
-                  >
-                    <span
-                      data-slate-zero-width="z"
-                      contentEditable={false}
-                      suppressContentEditableWarning
-                      className={`text-gray-300 text-sm mr-0.5 mt-1 w-5 text-right transition-opacity duration-200 opacity-100 select-none`}
-                    >
-                      {element.editable ? element.index : element.index + 1}
-                    </span>
-                    <span
-                      data-slate-zero-width="z"
-                      contentEditable={false}
-                      suppressContentEditableWarning
-                      onClick={() => {
-                        element.editable &&
-                          setOpenPanelIndex((prev) =>
-                            prev === element.index ? null : element.index,
-                          );
-                      }}
-                      className={`drag-handle text-gray-300 hover:text-gray-800 transition-all duration-200 cursor-grab text-xl opacity-100 select-none`}
-                    >
-                      ⋮⋮
-                    </span>
-                    {/* Add BlockOptionsPanel */}
-                    {openPanelIndex === element.index && (
-                      <BlockOptionsPanel
-                        block={element.block}
-                        onAddBlock={handleAddBlock}
-                        onStyleChange={(format) =>
-                          handleStyleChange(editor, format)
-                        }
-                      />
-                    )}
-                  </div>
+                    className="absolute left-0 right-0 h-0.5 bg-blue-500 -bottom-1 z-10"
+                    style={{
+                      boxShadow: '0 0 0 1px #3b82f6',
+                    }}
+                  />
+                )}
+                {element.type === BlockType.TITLE ? (
                   <Element {...props} />
-                </>
-              )}
+                ) : (
+                  <>
+                    <div
+                      contentEditable={false}
+                      suppressContentEditableWarning
+                      className="relative mr-1 flex flex-row justify-center select-none"
+                      data-drag-handle
+                      draggable={true}
+                      onDragStart={(e) => handleDragHandleStart(e, element)}
+                    >
+                      <span
+                        data-slate-zero-width="z"
+                        contentEditable={false}
+                        suppressContentEditableWarning
+                        className={`text-gray-300 text-sm mr-0.5 mt-1 w-5 text-right transition-opacity duration-200 opacity-100 select-none`}
+                      >
+                        {element.editable ? element.index : element.index + 1}
+                      </span>
+                      <span
+                        data-slate-zero-width="z"
+                        contentEditable={false}
+                        suppressContentEditableWarning
+                        onClick={() => {
+                          element.editable &&
+                            setOpenPanelIndex((prev) =>
+                              prev === element.index ? null : element.index,
+                            );
+                        }}
+                        className={`drag-handle text-gray-300 hover:text-gray-800 transition-all duration-200 cursor-grab text-xl opacity-100 select-none`}
+                      >
+                        ⋮⋮
+                      </span>
+                      {/* Add BlockOptionsPanel */}
+                      {openPanelIndex === element.index && (
+                        <BlockOptionsPanel
+                          block={element.block}
+                          onAddBlock={handleAddBlock}
+                          onStyleChange={(format) =>
+                            handleStyleChange(editor, format)
+                          }
+                        />
+                      )}
+                    </div>
+                    <Element {...props} />
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </Suspense>
-      );
+          </Suspense>
+        );
+      } catch (error) {
+        console.error('Error in renderElement:', error);
+        return <div>Error rendering element</div>;
+      }
     },
     [
       selectedBlocks,
@@ -272,34 +287,83 @@ export const Editables = ({
     ],
   );
 
-  const renderLeaf = useCallback(
-    (props: RenderLeafProps) => <Leaf {...props} />,
-    [],
-  );
+  const renderLeaf = useCallback((props: RenderLeafProps) => {
+    try {
+      return <Leaf {...props} />;
+    } catch (error) {
+      console.error('Error in renderLeaf:', error);
+      return <div>Error rendering element</div>;
+    }
+  }, []);
+
+  // Add this function to handle selection changes
+  const handleSelectionChange = useCallback(() => {
+    try {
+      const { selection } = editor;
+      if (!selection) {
+        if (onSelectionChange) {
+          onSelectionChange([]);
+        }
+        return;
+      }
+
+      // Get the block elements in the current selection
+      const [start, end] = SlateEditor.edges(editor, selection);
+      const startPath = start.path[0];
+      const endPath = end.path[0];
+
+      let selectedBlocks = editor.children.slice(startPath, endPath + 1);
+      selectedBlocks = selectedBlocks.filter(
+        (block) => !editable || (block as CustomElement).index !== 0,
+      );
+
+      if (onSelectionChange) {
+        onSelectionChange(selectedBlocks as CustomElement[]);
+      }
+    } catch (error) {
+      console.error('Error in handleSelectionChange:', error);
+    }
+  }, [editable, editor, onSelectionChange]);
 
   useEffect(() => {
     if (blocks.length > 0) {
-      const slateBlocks = getSlateBlocks(
-        blocks,
-        editable,
-        showDropIndicatorOnElementID || null,
-      );
+      try {
+        const slateBlocks = getSlateBlocks(
+          blocks,
+          editable,
+          showDropIndicatorOnElementID || null,
+        );
 
-      // Update React state for the editor's value
-      setValue(slateBlocks);
-      lastValidValueRef.current = slateBlocks;
-      // Update editor's children directly
-      editor.children = slateBlocks;
+        // Update React state for the editor's value
+        setValue(slateBlocks);
+        lastValidValueRef.current = slateBlocks;
+        // Update editor's children directly
+        editor.children = slateBlocks;
 
-      if (onUpdateHTML) {
-        const html = serializeToHTML(editor);
-        onUpdateHTML(html);
+        if (onUpdateHTML) {
+          const html = serializeToHTML(editor);
+          onUpdateHTML(html);
+        }
+
+        // Normalize the editor after setting children
+        SlateEditor.normalize(editor, { force: true });
+
+        handleSelectionChange();
+      } catch (error) {
+        console.error('Error in blocks update effect:', error);
+        // Restore last valid state
+        editor.children = lastValidValueRef.current;
+        setValue(lastValidValueRef.current);
       }
-
-      // Normalize the editor after setting children
-      SlateEditor.normalize(editor, { force: true });
     }
-  }, [blocks, editable, showDropIndicatorOnElementID, editor, onUpdateHTML]);
+  }, [
+    blocks,
+    editable,
+    showDropIndicatorOnElementID,
+    editor,
+    onUpdateHTML,
+    handleSelectionChange,
+  ]);
 
   useEffect(() => {
     if (action) {
@@ -307,7 +371,6 @@ export const Editables = ({
         Transforms.deselect(editor);
 
         if (action.type === ActionType.INSERT_BLOCK) {
-          // Get the correct insert position
           const insertAt = Math.min(action.indexTo, editor.children.length);
           Transforms.insertNodes(editor, action.blocks, {
             at: [insertAt],
@@ -316,7 +379,6 @@ export const Editables = ({
           const [startIndex, endIndex] = action.indexFrom;
           const numBlocks = endIndex - startIndex + 1;
 
-          // Get the nodes to move
           const nodesToMove = Array.from(
             SlateEditor.nodes(editor, {
               at: [],
@@ -327,17 +389,14 @@ export const Editables = ({
             }),
           ).map(([node]) => node);
 
-          // Calculate the correct drop index
           const maxIndex = editor.children.length - numBlocks;
           const dropIndex = Math.min(action.indexTo, maxIndex + numBlocks);
 
           SlateEditor.withoutNormalizing(editor, () => {
-            // Remove nodes from bottom to top
             for (let i = endIndex; i >= startIndex; i--) {
               Transforms.removeNodes(editor, { at: [i] });
             }
 
-            // Insert at the correct position
             const insertAt = Math.min(dropIndex, editor.children.length);
             Transforms.insertNodes(editor, nodesToMove, {
               at: [insertAt],
@@ -345,7 +404,10 @@ export const Editables = ({
           });
         }
       } catch (error) {
-        console.error('Action error:', error);
+        console.error('Error in action effect:', error, {
+          action,
+          editorChildren: editor.children,
+        });
       } finally {
         setAction?.(null);
       }
@@ -371,50 +433,11 @@ export const Editables = ({
         console.error('Error in onChange:', error);
         // Restore the last valid value
         setValue(lastValidValueRef.current);
-        // Optionally normalize the editor state
         editor.children = lastValidValueRef.current;
       }
     },
     [editor, onUpdateBlocks],
   );
-
-  // Add click handler for whitespace
-  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-
-    // Check if click is directly on the editable-div (whitespace)
-    if (target.classList.contains('editable-div')) {
-      Transforms.deselect(editor);
-    }
-  };
-
-  // Add this function to handle selection changes
-  const handleSelectionChange = useCallback(() => {
-    const { selection } = editor;
-    if (!selection) {
-      if (onSelectionChange) {
-        onSelectionChange([]);
-      }
-      return;
-    }
-
-    // Get the block elements in the current selection
-    // We'll look for nodes at the root level that are within the selection range
-    const [start, end] = SlateEditor.edges(editor, selection);
-    const startPath = start.path[0]; // Get the index of the first block
-    const endPath = end.path[0]; // Get the index of the last block
-
-    // Get all blocks between start and end
-    let selectedBlocks = editor.children.slice(startPath, endPath + 1);
-
-    selectedBlocks = selectedBlocks.filter(
-      (block) => !editable || (block as CustomElement).index !== 0,
-    );
-
-    if (onSelectionChange) {
-      onSelectionChange(selectedBlocks as CustomElement[]);
-    }
-  }, [editable, editor, onSelectionChange]);
 
   return (
     <div className="editable-div" onClick={handleEditorClick}>
@@ -425,7 +448,6 @@ export const Editables = ({
           if (editable) {
             onChange(newValue);
           }
-          handleSelectionChange();
         }}
       >
         <Editable
@@ -437,7 +459,7 @@ export const Editables = ({
           autoFocus={false}
           suppressContentEditableWarning
           onKeyDown={handleKeyDown}
-          className="select-text"
+          className="select-text focus:outline-none"
           onDrop={(e) => {
             e.preventDefault();
           }}

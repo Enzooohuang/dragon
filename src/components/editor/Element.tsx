@@ -2,11 +2,11 @@ import React from 'react';
 import { RenderElementProps } from 'slate-react';
 import { CustomElement } from '../../types/slate';
 import { BlockType } from '../../enums/BlockType';
-import { ImageBlockInfo } from '../../classes/BlockInfo';
+import { BlockInfo, ImageBlockInfo } from '../../classes/BlockInfo';
 import { BulletBlock } from './TextBlocks';
 import { StatusType } from '../../enums/StatusType';
-// const TEXT_ALIGN_TYPES = ['left', 'center', 'right', 'justify'] as const;
-// const LIST_TYPES = ['numbered-list', 'bullet'] as const;
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 
 const Element = ({
   element,
@@ -50,6 +50,9 @@ const Element = ({
         <h3 className={`text-lg font-bold ${getStatusStyles()}`}>{children}</h3>
       );
       break;
+    case BlockType.BULLET:
+      block = <BulletBlock element={element}> {children} </BulletBlock>;
+      break;
     case BlockType.IMAGE:
       block = (
         <div
@@ -62,12 +65,23 @@ const Element = ({
             className="max-w-full max-h-full"
             alt="document"
           />
-          {children}
+          <div style={{ display: 'none' }}>{children}</div>
         </div>
       );
       break;
-    case BlockType.BULLET:
-      block = <BulletBlock element={element}> {children} </BulletBlock>;
+    case BlockType.FORMULA:
+      const latex = (element.block as BlockInfo).block.children[0].text;
+      const renderedFormula = katex.renderToString(latex, {
+        displayMode: true,
+        throwOnError: false,
+        output: 'mathml',
+      });
+      block = (
+        <div contentEditable={false} className="formula-block">
+          <div dangerouslySetInnerHTML={{ __html: renderedFormula }} />
+          <div style={{ display: 'none' }}>{children}</div>
+        </div>
+      );
       break;
     default:
       block = <p className={`text-base ${getStatusStyles()}`}>{children}</p>;
@@ -76,7 +90,9 @@ const Element = ({
 
   return (
     <div
-      className=" flex-grow select-text justify-center items-center"
+      className={`flex-grow justify-center items-center editor-block ${
+        element.editable ? 'user-select-all' : 'select-text'
+      }`}
       {...attributes}
     >
       {block}

@@ -25,6 +25,8 @@ export function parseTextIntoBlocks(
   const paragraphs: string[] = [];
   let currentParagraph: string[] = [];
 
+  // console.log('lines', lines);
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmedLine = line.trimEnd();
@@ -56,7 +58,6 @@ export function parseTextIntoBlocks(
   return paragraphs
     .filter((para) => para !== '')
     .map((paragraph) => {
-      console.log(paragraph);
       // Rest of your existing parsing logic...
       if (paragraph.startsWith('![') && paragraph.includes('](')) {
         // Handle image blocks
