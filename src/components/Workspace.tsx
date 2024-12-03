@@ -20,6 +20,7 @@ import { BlockInfo } from '../classes/BlockInfo';
 import '../styles/Workspace.css';
 import { useScrollable } from '../hooks/useScrollable';
 import QAEditor from './QAEditor';
+import html2pdf, { Html2PdfOptions } from 'html2pdf.js';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -42,6 +43,7 @@ function Workspace(): JSX.Element {
   const [droppedBlocks, setDroppedBlocks] = useState<BlockInfo[]>([]);
   const [editingBlock, setEditingBlock] = useState<BlockInfo | null>(null);
   const [mode, setMode] = useState<'input' | 'chat'>('input');
+  const [html, setHtml] = useState<string>('');
   const [showActionsDropdown, setShowActionsDropdown] =
     useState<boolean>(false);
   const [isNarrowScreen, setIsNarrowScreen] = useState<boolean>(
@@ -49,6 +51,8 @@ function Workspace(): JSX.Element {
   );
   const actionsRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
+  const exportDropdownRef = useRef<HTMLDivElement>(null);
   useScrollable(workspaceRef);
 
   useEffect(() => {
@@ -76,6 +80,20 @@ function Workspace(): JSX.Element {
     checkWidth();
 
     return () => window.removeEventListener('resize', checkWidth);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        exportDropdownRef.current &&
+        !exportDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowExportDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const handleDragStart = (): void => {
@@ -220,6 +238,57 @@ function Workspace(): JSX.Element {
     setSourceBlocksMap((prev) => ({ ...prev, chat: blocks }));
   };
 
+  const handleExportHTML = (): void => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'document.html';
+
+    document.body.appendChild(link);
+    link.click();
+
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    setShowExportDropdown(false);
+  };
+
+  const handleExportPDF = async (): Promise<void> => {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    tempDiv.style.padding = '20px';
+    document.body.appendChild(tempDiv);
+
+    const opt: Html2PdfOptions = {
+      margin: 0.5,
+      filename: 'document.pdf',
+      image: {
+        type: 'jpeg',
+        quality: 1.0,
+      },
+      html2canvas: {
+        scale: 4,
+        useCORS: true,
+        letterRendering: true,
+        scrollY: -window.scrollY,
+      },
+      jsPDF: {
+        unit: 'in',
+        format: 'letter',
+        orientation: 'portrait' as 'portrait' | 'landscape',
+      },
+    };
+
+    try {
+      await html2pdf().set(opt).from(tempDiv).save();
+    } catch (error) {
+      console.error('Failed to generate PDF:', error);
+    } finally {
+      document.body.removeChild(tempDiv);
+      setShowExportDropdown(false);
+    }
+  };
+
   return (
     <div className="App" ref={workspaceRef}>
       <div className="editor-container">
@@ -333,9 +402,32 @@ function Workspace(): JSX.Element {
               : 'Untitled Document'}
           </div>
           <div className="header-actions">
-            <button className="header-action-button">
-              <img src={exportIcon} alt="Export" className="header-icon" />
-            </button>
+            <div className="relative" ref={exportDropdownRef}>
+              <button
+                className="header-action-button"
+                onClick={() => setShowExportDropdown(!showExportDropdown)}
+              >
+                <img src={exportIcon} alt="Export" className="header-icon" />
+              </button>
+              {showExportDropdown && (
+                <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50">
+                  <div className="py-1" role="menu">
+                    <button
+                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      onClick={handleExportHTML}
+                    >
+                      Export as HTML
+                    </button>
+                    <button
+                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      onClick={handleExportPDF}
+                    >
+                      Export as PDF
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
             <button className="header-action-button">
               <img src={shareIcon} alt="Share" className="header-icon" />
             </button>
@@ -351,6 +443,7 @@ function Workspace(): JSX.Element {
           onEditBlock={setEditingBlock}
           editingBlock={editingBlock}
           onUpdateBlocks={onUpdateBlocks}
+          onUpdateHTML={setHtml}
         />
       </div>
     </div>

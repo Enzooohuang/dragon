@@ -54,6 +54,7 @@ interface TargetEditorProps {
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   onEditBlock: (block: BlockInfo | null) => void;
   editingBlock: BlockInfo | null;
+  onUpdateHTML?: (html: string) => void;
 }
 
 interface BlockProps {
@@ -83,6 +84,7 @@ function TargetEditor({
   onEditBlock,
   editingBlock,
   onUpdateBlocks,
+  onUpdateHTML,
 }: TargetEditorProps): JSX.Element {
   const [showDropIndicatorOnElementID, setShowDropIndicatorOnElementID] =
     useState<string | null>(null);
@@ -244,6 +246,7 @@ function TargetEditor({
           setAction={setAction}
           onSelectionChange={setSelectedBlocks}
           selectedBlocks={selectedBlocks}
+          onUpdateHTML={onUpdateHTML}
         />
       </div>
       <div className="flex-shrink-0 b-5">

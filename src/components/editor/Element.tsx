@@ -62,6 +62,7 @@ const Element = ({
             className="max-w-full max-h-full"
             alt="document"
           />
+          {children}
         </div>
       );
       break;

@@ -38,6 +38,7 @@ import BlockOptionsPanel from '../BlockOptionsPanel';
 import { createBlock, changeBlockType } from '../../utils/blockUtils';
 import { BlockType } from '../../enums/BlockType';
 import { useDragHandling } from '../../hooks/useDragHandling';
+import { serializeToHTML } from './HTMLSerializer';
 
 interface EditablesProps {
   blocks: BlockInfo[];
@@ -49,6 +50,7 @@ interface EditablesProps {
   showDropIndicatorOnElementID?: string | null;
   action?: Action | null;
   setAction?: (action: Action | null) => void;
+  onUpdateHTML?: (html: string) => void;
 }
 
 export const Editables = ({
@@ -61,6 +63,7 @@ export const Editables = ({
   showDropIndicatorOnElementID,
   action,
   setAction,
+  onUpdateHTML,
 }: EditablesProps): JSX.Element => {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
   const [value, setValue] = useState<Descendant[]>(() =>
@@ -68,7 +71,6 @@ export const Editables = ({
   );
   const lastValidValueRef = useRef<Descendant[]>(value);
   const [openPanelIndex, setOpenPanelIndex] = useState<number | null>(null);
-
   const { handleKeyDown } = useShortcuts(editor);
   const { handleDragStart, handleDragHandleStart } = useDragHandling(
     editor,
@@ -282,7 +284,6 @@ export const Editables = ({
         editable,
         showDropIndicatorOnElementID || null,
       );
-      console.log('slateBlocks', slateBlocks);
 
       // Update React state for the editor's value
       setValue(slateBlocks);
@@ -290,10 +291,15 @@ export const Editables = ({
       // Update editor's children directly
       editor.children = slateBlocks;
 
+      if (onUpdateHTML) {
+        const html = serializeToHTML(editor);
+        onUpdateHTML(html);
+      }
+
       // Normalize the editor after setting children
       SlateEditor.normalize(editor, { force: true });
     }
-  }, [blocks, editable, showDropIndicatorOnElementID, editor]);
+  }, [blocks, editable, showDropIndicatorOnElementID, editor, onUpdateHTML]);
 
   useEffect(() => {
     if (action) {

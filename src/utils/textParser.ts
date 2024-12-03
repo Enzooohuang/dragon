@@ -63,8 +63,8 @@ export function parseTextIntoBlocks(
         const imageMatch = paragraph.match(/!\[(.*?)\]\((.*?)\)/);
         if (imageMatch && imageMatch[1] in imageMap) {
           return new ImageBlockInfo({
-            block: getSlateBlock(imageMatch[1], BlockType.IMAGE),
-            image: imageMap[imageMatch[1]],
+            block: getSlateBlock('', BlockType.IMAGE),
+            image: imageMap ? imageMap[imageMatch[1]] : imageMatch[2],
             filename: filename,
             type: BlockType.IMAGE,
             status,

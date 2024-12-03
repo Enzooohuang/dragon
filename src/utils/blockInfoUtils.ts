@@ -2,19 +2,16 @@ import { BlockType } from '../enums/BlockType';
 import { BlockInfo } from '../classes/BlockInfo';
 import { Descendant } from 'slate';
 import { CustomText } from '../types/slate';
-import { ImageBlockInfo } from '../classes/BlockInfo';
+import { ImageBlockInfo, SlateChildrenBlock } from '../classes/BlockInfo';
 import { parseTextIntoBlocks } from './textParser';
 import { StatusType } from '../enums/StatusType';
 import { createBlock } from './blockUtils';
 
-interface SlateBlock {
-  type: string;
-  children: CustomText[];
-}
-
-export const getSlateBlock = (text: string, type: BlockType): SlateBlock => {
+export const getSlateBlock = (
+  text: string,
+  type: BlockType,
+): SlateChildrenBlock => {
   return {
-    type: type,
     children: [{ text }],
   };
 };
@@ -64,7 +61,7 @@ export const parseAIResponseToBlocks = (
   response: string,
   status: StatusType = StatusType.PENDING,
   shouldFilterH1: boolean = true,
-) => {
+): BlockInfo[] => {
   const blocks = parseTextIntoBlocks(response, {}, '', status);
   if (shouldFilterH1) {
     return blocks.filter((block) => block.type !== BlockType.H1);
