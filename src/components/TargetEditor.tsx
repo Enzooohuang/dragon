@@ -92,12 +92,15 @@ function TargetEditor({
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
 
   useEffect(() => {
+    // initalization and title sanity check logic
     if (blocks.length === 0) {
       const block = createBlock(BlockType.TITLE);
       const firstParagraph = createBlock(BlockType.PARAGRAPH);
       onAddBlock([block, firstParagraph]);
-    }
-    if (blocks.length === 1 && blocks[0].type === BlockType.TITLE) {
+    } else if (blocks.length === 1 && blocks[0].type !== BlockType.TITLE) {
+      const titleBlock = createBlock(BlockType.TITLE);
+      onAddBlock([titleBlock, ...blocks]);
+    } else if (blocks.length === 1 && blocks[0].type === BlockType.TITLE) {
       const firstParagraph = createBlock(BlockType.PARAGRAPH);
       onAddBlock([...blocks, firstParagraph]);
     }
