@@ -303,6 +303,7 @@ export const Editables = ({
   const handleSelectionChange = useCallback(() => {
     try {
       const { selection } = editor;
+
       if (!selection) {
         if (onSelectionChange) {
           onSelectionChange([]);
@@ -450,6 +451,8 @@ export const Editables = ({
         onChange={(newValue) => {
           if (editable) {
             onChange(newValue);
+          } else {
+            handleSelectionChange();
           }
         }}
       >
