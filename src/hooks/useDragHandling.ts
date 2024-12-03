@@ -34,7 +34,6 @@ export const useDragHandling = (
           for (let i = start.path[0]; i <= end.path[0]; i++) {
             const [node] = SlateEditor.node(editor, [i]);
             if (element.editable && (node as CustomElement).index === 0) {
-              console.log('skipping first block');
               continue;
             }
             selectedElements.push({
@@ -70,26 +69,6 @@ export const useDragHandling = (
           );
           return;
         }
-
-        // const blockElement = e.target.closest('.block-container');
-        // if (blockElement instanceof HTMLElement) {
-        //   const ghost = createGhostElement(blockElement);
-        //   document.body.appendChild(ghost);
-        //   e.dataTransfer.setDragImage(ghost, 0, 0);
-        //   setTimeout(() => document.body.removeChild(ghost), 0);
-
-        //   e.dataTransfer.setData(
-        //     'application/json',
-        //     JSON.stringify([
-        //       {
-        //         type: element.type,
-        //         block: element.block,
-        //         path: [element.index],
-        //         sourceEditor: element.editable ? 'target' : 'source',
-        //       },
-        //     ]),
-        //   );
-        // }
       }
 
       e.dataTransfer.effectAllowed = 'move';

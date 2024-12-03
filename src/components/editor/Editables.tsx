@@ -40,6 +40,7 @@ import { BlockType } from '../../enums/BlockType';
 import { useDragHandling } from '../../hooks/useDragHandling';
 import { serializeToHTML } from './HTMLSerializer';
 import { useEditorClick } from '../../hooks/useEditorClick';
+import { usePasteHandler } from '../../hooks/usePasteHandler';
 
 interface EditablesProps {
   blocks: BlockInfo[];
@@ -83,6 +84,8 @@ export const Editables = ({
     editorId,
     onUpdateBlocks,
   });
+
+  const { handlePaste } = usePasteHandler(editor);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -463,10 +466,8 @@ export const Editables = ({
           onDrop={(e) => {
             e.preventDefault();
           }}
-          onPaste={(e) => {
-            if (e.clipboardData) {
-              e.preventDefault();
-            }
+          onPaste={(e: React.ClipboardEvent) => {
+            handlePaste(e as unknown as ClipboardEvent);
           }}
         />
       </Slate>

@@ -10,7 +10,7 @@ import {
 import isHotkey from 'is-hotkey';
 import { BlockType } from '../enums/BlockType';
 import { MarkFormat, CustomElement } from '../types/slate';
-import { Element as SlateElement, Range } from 'slate';
+import { Element as SlateElement, Range, Path } from 'slate';
 import { BlockInfo, BulletBlockInfo } from '../classes/BlockInfo';
 
 export const useShortcuts = (editor: CustomEditor) => {
@@ -252,12 +252,21 @@ export const useShortcuts = (editor: CustomEditor) => {
 
             // Insert second block with formatted text
             Transforms.insertNodes(editor, updatedAfterFragment, {
-              at: [firstBlockPath + (addedFirstBlock ? 1 : 0)],
+              at: [
+                addedFirstBlock
+                  ? Path.next([firstBlockPath])[0]
+                  : firstBlockPath,
+              ],
             });
 
             // Move cursor to start of second block
             Transforms.select(editor, {
-              path: [firstBlockPath + (addedFirstBlock ? 1 : 0), 0],
+              path: [
+                addedFirstBlock
+                  ? Path.next([firstBlockPath])[0]
+                  : firstBlockPath,
+                0,
+              ],
               offset: 0,
             });
           });
@@ -315,7 +324,7 @@ export const useShortcuts = (editor: CustomEditor) => {
 
                 // Keep cursor at the start of the new block
                 Transforms.select(editor, {
-                  path: [path[0] + 1, 0],
+                  path: [Path.next([path[0]])[0], 0],
                   offset: 0,
                 });
               });
@@ -343,7 +352,7 @@ export const useShortcuts = (editor: CustomEditor) => {
               });
             }
           } else if (end) {
-            const newPath = [path[0] + 1];
+            const newPath = [Path.next([path[0]])[0]];
             Editor.withoutNormalizing(editor, () => {
               // Insert below current block
               Transforms.insertNodes(
@@ -367,7 +376,7 @@ export const useShortcuts = (editor: CustomEditor) => {
             });
           } else {
             // Split the current block
-            const newPath = [path[0] + 1];
+            const newPath = [Path.next([path[0]])[0]];
             const originalElement = editor.children[path[0]];
 
             // Get all the children with their formatting
@@ -424,9 +433,8 @@ export const useShortcuts = (editor: CustomEditor) => {
           originalBlock.type === BlockType.IMAGE ||
           originalBlock.type === BlockType.FORMULA
         ) {
-          console.log('image or formula');
           event.preventDefault();
-          const newPath = [path[0] + 1];
+          const newPath = [Path.next([path[0]])[0]];
           Editor.withoutNormalizing(editor, () => {
             // Insert below current block
             Transforms.insertNodes(
