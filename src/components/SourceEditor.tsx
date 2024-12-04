@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BlockInfo } from '../classes/BlockInfo';
 import '../styles/SourceEditor.css';
 import { Editables } from './editor/Editables';
@@ -10,7 +10,6 @@ interface SourceEditorProps {
 
 function SourceEditor({ blocks }: SourceEditorProps): JSX.Element {
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
-
   return (
     <div className="split-screen editor source-editor">
       <Editables

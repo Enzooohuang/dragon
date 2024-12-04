@@ -15,15 +15,17 @@ function App(): JSX.Element {
   const handleFileUpload = async (
     event: ChangeEvent<HTMLInputElement>,
   ): Promise<void> => {
+    console.log('event', event);
     const file = event.target.files?.[0];
     if (file && file.type === 'application/pdf') {
       setIsUploading(true);
       const formData = new FormData();
+      formData.append('filename', file.name);
       formData.append('pdfFile', file);
 
       try {
         const response = await axios.post<PDFResponse>(
-          'http://127.0.0.1:8000/pdf-converter-api/convert-pdf-to-text/',
+          'http://127.0.0.1:8000/pdf-converter-api/convert-pdf-to-md/',
           formData,
           {
             headers: {

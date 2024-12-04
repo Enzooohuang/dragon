@@ -62,7 +62,7 @@ const Element = ({
         >
           <img
             src={(element.block as ImageBlockInfo).image}
-            className="max-w-full max-h-full"
+            className="max-w-96 max-h-96"
             alt="document"
           />
           <div style={{ display: 'none' }}>{children}</div>

@@ -8,4 +8,5 @@ export enum BlockType {
   IMAGE = 'image',
   FORMULA = 'formula',
   BULLET = 'bullet',
+  CODE = 'code',
 }

@@ -11,12 +11,15 @@ interface ImageMap {
   [key: string]: string;
 }
 
+// deprecated
+
 export function parseTextIntoBlocks(
   text: string,
   imageMap: ImageMap = {},
   filename: string = '',
   status: StatusType = StatusType.ACCEPTED,
 ): (RichTextBlockInfo | BulletBlockInfo | ImageBlockInfo)[] {
+  console.log('imageMap', imageMap);
   // First, normalize line endings
   const lines = text
     .replace(/\r\n/g, '\n') // Normalize line endings
@@ -62,10 +65,10 @@ export function parseTextIntoBlocks(
       if (paragraph.startsWith('![') && paragraph.includes('](')) {
         // Handle image blocks
         const imageMatch = paragraph.match(/!\[(.*?)\]\((.*?)\)/);
-        if (imageMatch && imageMatch[1] in imageMap) {
+        if (imageMatch && imageMatch[2] in imageMap) {
           return new ImageBlockInfo({
             block: getSlateBlock('', BlockType.IMAGE),
-            image: imageMap ? imageMap[imageMatch[1]] : imageMatch[2],
+            image: imageMap ? imageMap[imageMatch[2]] : imageMatch[2],
             filename: filename,
             type: BlockType.IMAGE,
             status,

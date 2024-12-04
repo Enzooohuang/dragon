@@ -21,7 +21,7 @@ export const BulletBlock: React.FC<BulletBlockProps> = ({
   };
 
   return (
-    <div className={`flex items-start ${indentClass} w-full`}>
+    <div className={`items-start ${indentClass} w-full`}>
       <span
         contentEditable={false}
         suppressContentEditableWarning

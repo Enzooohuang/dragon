@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import SourceEditor from './SourceEditor';
 import TargetEditor from './TargetEditor';
-import { parseTextIntoBlocks } from '../utils/textParser';
+import { parseMarkdown } from '../utils/markdownParser';
 import { BlockType } from '../enums/BlockType';
 import Divider from './Divider';
 import logo from '../assets/logo.svg';
@@ -28,6 +28,7 @@ interface SourceBlocksMap {
 
 function Workspace(): JSX.Element {
   const location = useLocation();
+  const navigate = useNavigate();
   const [sourceBlocksMap, setSourceBlocksMap] = useState<SourceBlocksMap>({
     input: [],
     chat: [],
@@ -51,7 +52,7 @@ function Workspace(): JSX.Element {
     const imageMap = location.state?.pdfResponse?.images;
     const filename = location.state?.filename;
     const initialBlocks = location.state?.pdfResponse
-      ? parseTextIntoBlocks(textToUse, imageMap, filename)
+      ? parseMarkdown(textToUse, imageMap, filename, true)
       : [];
     setSourceBlocksMap((prev) => ({ ...prev, input: initialBlocks }));
   }, [location.state]);
@@ -160,7 +161,13 @@ function Workspace(): JSX.Element {
     <div className="App" ref={workspaceRef}>
       <div className="editor-container">
         <div className="logo-container">
-          <img src={logo} alt="Logo" className="editor-logo" />
+          <img
+            src={logo}
+            alt="Logo"
+            className="editor-logo"
+            onClick={() => navigate('/')}
+            style={{ cursor: 'pointer' }}
+          />
           <div className="mode-toggle">
             <div
               className={`mode-toggle-button ${

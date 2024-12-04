@@ -1,7 +1,7 @@
 import { Editor, Transforms, Path } from 'slate';
 import { useCallback } from 'react';
 
-import { parseTextIntoBlocks } from '../utils/textParser';
+import { parseMarkdown } from '../utils/markdownParser';
 import { getSlateBlocks } from '../utils/blockInfoUtils';
 
 export const usePasteHandler = (editor: Editor) => {
@@ -12,7 +12,7 @@ export const usePasteHandler = (editor: Editor) => {
 
         const text = e.clipboardData.getData('text/plain');
 
-        const blocks = parseTextIntoBlocks(text);
+        const blocks = parseMarkdown(text);
 
         const slateBlocks = getSlateBlocks(blocks, true, null);
 

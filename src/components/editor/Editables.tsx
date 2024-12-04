@@ -240,7 +240,7 @@ export const Editables = ({
                         data-slate-zero-width="z"
                         contentEditable={false}
                         suppressContentEditableWarning
-                        className={`text-gray-300 text-sm mr-0.5 mt-1 w-5 text-right transition-opacity duration-200 opacity-100 select-none`}
+                        className={`text-gray-300 text-sm mr-0.5 mt-1 w-7 inline-block text-right transition-opacity duration-200 opacity-100 select-none`}
                       >
                         {element.editable ? element.index : element.index + 1}
                       </span>
