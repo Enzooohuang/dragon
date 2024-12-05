@@ -305,8 +305,6 @@ export const Editables = ({
     try {
       const { selection } = editor;
 
-      console.log('selection', selection);
-
       if (!selection) {
         if (onSelectionChange) {
           onSelectionChange([]);
