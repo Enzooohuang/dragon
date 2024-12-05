@@ -41,6 +41,7 @@ import { useDragHandling } from '../../hooks/useDragHandling';
 import { serializeToHTML } from './HTMLSerializer';
 import { useEditorClick } from '../../hooks/useEditorClick';
 import { usePasteHandler } from '../../hooks/usePasteHandler';
+import isEqual from 'lodash/isEqual';
 
 interface EditablesProps {
   blocks: BlockInfo[];
@@ -304,6 +305,8 @@ export const Editables = ({
     try {
       const { selection } = editor;
 
+      console.log('selection', selection);
+
       if (!selection) {
         if (onSelectionChange) {
           onSelectionChange([]);
@@ -371,6 +374,7 @@ export const Editables = ({
 
   useEffect(() => {
     if (action) {
+      console.log(action);
       try {
         Transforms.deselect(editor);
 
@@ -419,42 +423,40 @@ export const Editables = ({
   }, [action, editor, setAction]);
 
   const onChange = useCallback(
-    (value: Descendant[]) => {
+    (newValue: Descendant[]) => {
       try {
-        setValue(value);
-        setOpenPanelIndex(null);
-        if (onUpdateBlocks) {
-          const newBlocksInfo = value.map((block) => {
-            const customElement = block as CustomElement;
-            return createBlockFromSlateElement(
-              customElement,
-              customElement.children,
-            );
-          });
-          onUpdateBlocks(newBlocksInfo);
+        if (!isEqual(value, newValue)) {
+          setValue(newValue);
+          setOpenPanelIndex(null);
+          if (onUpdateBlocks) {
+            const newBlocksInfo = newValue.map((block) => {
+              const customElement = block as CustomElement;
+              return createBlockFromSlateElement(
+                customElement,
+                customElement.children,
+              );
+            });
+            onUpdateBlocks(newBlocksInfo);
+          }
         }
       } catch (error) {
         console.error('Error in onChange:', error);
-        // Restore the last valid value
-        setValue(lastValidValueRef.current);
-        editor.children = lastValidValueRef.current;
       }
     },
-    [editor, onUpdateBlocks],
+    [onUpdateBlocks, value],
   );
 
   return (
-    <div className="editable-div" onClick={handleEditorClick}>
+    <div className="editable-div" onMouseDown={handleEditorClick}>
       <Slate
         editor={editor}
         initialValue={value}
-        onChange={(newValue) => {
+        onValueChange={(newValue) => {
           if (editable) {
             onChange(newValue);
-          } else {
-            handleSelectionChange();
           }
         }}
+        onSelectionChange={handleSelectionChange}
       >
         <Editable
           renderElement={renderElement}

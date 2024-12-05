@@ -110,3 +110,19 @@
     transform: rotate(360deg);
   }
 }
+
+.file-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.drop-message {
+  text-align: center;
+  color: #6c757d;
+}
+
+.drop-message p {
+  margin: 0;
+  font-size: 16px;
+}

@@ -94,6 +94,10 @@ function Workspace(): JSX.Element {
     setMode(mode === 'input' ? 'chat' : 'input');
   };
 
+  const handleUpdateSourceBlocks = (blocks: BlockInfo[]): void => {
+    setSourceBlocksMap((prev) => ({ ...prev, input: blocks }));
+  };
+
   const handleUpdateQABlocks = (blocks: BlockInfo[]): void => {
     setSourceBlocksMap((prev) => ({ ...prev, chat: blocks }));
   };
@@ -248,14 +252,16 @@ function Workspace(): JSX.Element {
             </div>
           )}
         </div>
-        {mode === 'input' ? (
-          <SourceEditor blocks={sourceBlocksMap.input} />
-        ) : (
-          <QAEditor
-            blocks={sourceBlocksMap.chat}
-            onUpdateBlocks={handleUpdateQABlocks}
-          />
-        )}
+        <SourceEditor
+          blocks={sourceBlocksMap.input}
+          onUpdateBlocks={handleUpdateSourceBlocks}
+          mode={mode}
+        />
+        <QAEditor
+          blocks={sourceBlocksMap.chat}
+          onUpdateBlocks={handleUpdateQABlocks}
+          mode={mode}
+        />
       </div>
       <Divider />
       <div className="editor-container">

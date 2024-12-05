@@ -11,9 +11,14 @@ import '../styles/SourceEditor.css';
 interface QAEditorProps {
   blocks: BlockInfo[];
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
+  mode: 'input' | 'chat';
 }
 
-function QAEditor({ blocks, onUpdateBlocks }: QAEditorProps): JSX.Element {
+function QAEditor({
+  blocks,
+  onUpdateBlocks,
+  mode,
+}: QAEditorProps): JSX.Element {
   const [message, setMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
@@ -25,8 +30,6 @@ function QAEditor({ blocks, onUpdateBlocks }: QAEditorProps): JSX.Element {
       StatusType.ACCEPTED,
       false,
     );
-
-    console.log(questionBlocks);
     onUpdateBlocks([...blocks, ...questionBlocks]);
 
     setIsLoading(true);
@@ -38,14 +41,11 @@ function QAEditor({ blocks, onUpdateBlocks }: QAEditorProps): JSX.Element {
         },
       );
 
-      console.log(response.data);
-
       const newBlocks = parseAIResponseToBlocks(
         response.data.ai_response,
         StatusType.ACCEPTED,
         false,
       );
-      console.log(newBlocks);
 
       onUpdateBlocks([...blocks, ...questionBlocks, ...newBlocks]);
 
@@ -62,7 +62,13 @@ function QAEditor({ blocks, onUpdateBlocks }: QAEditorProps): JSX.Element {
   };
 
   return (
-    <div className="editor flex flex-col flex-1 overflow-hidden h-full overflow-y-auto overflow-x-hidden bg-white relative min-w-0">
+    <div
+      className={`${
+        mode === 'input'
+          ? 'hidden'
+          : 'editor flex flex-col flex-1 overflow-hidden h-full overflow-y-auto overflow-x-hidden bg-white relative min-w-0'
+      }`}
+    >
       <div className="flex-1 overflow-y-auto relative pl-2 pr-2">
         <Editables
           blocks={blocks}
@@ -72,7 +78,7 @@ function QAEditor({ blocks, onUpdateBlocks }: QAEditorProps): JSX.Element {
           onSelectionChange={setSelectedBlocks}
         />
       </div>
-      <div className="flex-shrink-0 p-2 pl-3 pr-3 pb-4">
+      <div className="flex-shrink-0 p-2 pl-3 pr-3 pb-4 b-10">
         <ChatBar
           message={message}
           isLoading={isLoading}

@@ -175,7 +175,7 @@ function TargetEditor({
   return (
     <div className="editor flex flex-col flex-1 overflow-hidden h-full overflow-y-auto overflow-x-hidden bg-white relative min-w-0">
       <div
-        className="flex-1 overflow-y-auto relative pl-2 pr-2"
+        className="flex-1 overflow-y-auto relative pl-2 pr-2 h-full"
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

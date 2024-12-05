@@ -1,5 +1,5 @@
 .editable-div {
-  @apply relative h-full min-h-full w-full;
+  @apply relative h-full min-h-full w-full pb-[100px];
 }
 
 .target-editor {
