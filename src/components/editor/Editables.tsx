@@ -370,6 +370,31 @@ export const Editables = ({
     handleSelectionChange,
   ]);
 
+  const onChange = useCallback(
+    (newValue: Descendant[]) => {
+      try {
+        console.log('onChange', value, newValue);
+        if (!isEqual(value, newValue)) {
+          setValue(newValue);
+          setOpenPanelIndex(null);
+          if (onUpdateBlocks) {
+            const newBlocksInfo = newValue.map((block) => {
+              const customElement = block as CustomElement;
+              return createBlockFromSlateElement(
+                customElement,
+                customElement.children,
+              );
+            });
+            onUpdateBlocks(newBlocksInfo);
+          }
+        }
+      } catch (error) {
+        console.error('Error in onChange:', error);
+      }
+    },
+    [onUpdateBlocks, value],
+  );
+
   useEffect(() => {
     if (action) {
       console.log(action);
@@ -378,8 +403,10 @@ export const Editables = ({
 
         if (action.type === ActionType.INSERT_BLOCK) {
           const insertAt = Math.min(action.indexTo, editor.children.length);
-          Transforms.insertNodes(editor, action.blocks, {
-            at: [insertAt],
+          SlateEditor.withoutNormalizing(editor, () => {
+            Transforms.insertNodes(editor, action.blocks, {
+              at: [insertAt],
+            });
           });
         } else if (action.type === ActionType.MOVE_BLOCK) {
           const [startIndex, endIndex] = action.indexFrom;
@@ -419,30 +446,6 @@ export const Editables = ({
       }
     }
   }, [action, editor, setAction]);
-
-  const onChange = useCallback(
-    (newValue: Descendant[]) => {
-      try {
-        if (!isEqual(value, newValue)) {
-          setValue(newValue);
-          setOpenPanelIndex(null);
-          if (onUpdateBlocks) {
-            const newBlocksInfo = newValue.map((block) => {
-              const customElement = block as CustomElement;
-              return createBlockFromSlateElement(
-                customElement,
-                customElement.children,
-              );
-            });
-            onUpdateBlocks(newBlocksInfo);
-          }
-        }
-      } catch (error) {
-        console.error('Error in onChange:', error);
-      }
-    },
-    [onUpdateBlocks, value],
-  );
 
   return (
     <div className="editable-div" onMouseDown={handleEditorClick}>
