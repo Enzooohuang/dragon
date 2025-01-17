@@ -3,6 +3,7 @@ import {
   BulletBlockInfo,
   SlateChildrenBlock,
   ImageBlockInfo,
+  CodeBlockInfo,
 } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 import { KeyboardEvent } from 'react';
@@ -99,6 +100,7 @@ export const createBlock = (
   image: string | null = null,
   filename: string = '',
   level: number = 0,
+  language: string = 'plaintext',
   status: StatusType = StatusType.ACCEPTED,
 ): BlockInfo => {
   if (type === BlockType.BULLET) {
@@ -116,6 +118,16 @@ export const createBlock = (
       filename,
       image,
       type: BlockType.IMAGE,
+      block,
+      status: StatusType.ACCEPTED,
+    });
+  }
+
+  if (type === BlockType.CODE) {
+    return new CodeBlockInfo({
+      filename,
+      language,
+      type: BlockType.CODE,
       block,
       status: StatusType.ACCEPTED,
     });

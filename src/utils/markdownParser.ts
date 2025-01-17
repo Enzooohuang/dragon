@@ -1,9 +1,11 @@
 import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
+import { LanguageType } from '../enums/LanguageType';
 import {
   ImageBlockInfo,
   BulletBlockInfo,
   RichTextBlockInfo,
+  CodeBlockInfo,
 } from '../classes/BlockInfo';
 import { getSlateBlock } from './blockInfoUtils';
 
@@ -121,7 +123,14 @@ export function parseMarkdown(
           level: 0,
           status,
         });
-
+      case BlockType.CODE:
+        return new CodeBlockInfo({
+          block: getSlateBlock(block.content as string, BlockType.CODE),
+          filename,
+          language: LanguageType.C,
+          type: BlockType.CODE,
+          status,
+        });
       default:
         return new RichTextBlockInfo({
           block: getSlateBlock(block.content as string, block.type),

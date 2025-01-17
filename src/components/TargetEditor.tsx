@@ -128,7 +128,7 @@ function TargetEditor({
       const dropIndicatorElementID = getDropIndicatorElementID(event);
 
       if (dropIndicatorElementID === null) {
-        console.log('dropIndicatorElementID is null');
+        console.error('dropIndicatorElementID is null');
         setShowDropIndicatorOnElementID(null);
         return;
       }
@@ -150,7 +150,6 @@ function TargetEditor({
           });
         } else {
           if (data[0].path[0] === dropIndex) {
-            console.log('same block');
             return;
           }
           if (data[0].path[0] > dropIndex) {

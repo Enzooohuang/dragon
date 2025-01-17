@@ -95,6 +95,7 @@ export const parseDataToElements = (
       block.block.image || undefined,
       block.block.filename,
       block.block.level || undefined,
+      block.block.language || undefined,
     );
     return {
       children: blockInfo.block.children,

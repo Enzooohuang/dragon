@@ -12,6 +12,7 @@ import {
   RiH2,
   RiH3,
 } from 'react-icons/ri';
+import { TbMathFunction } from 'react-icons/tb';
 
 interface BlockOptionsPanelProps {
   block: BlockInfo;
@@ -49,10 +50,19 @@ function BlockOptionsPanel({
     } else if (block.type === BlockType.FORMULA) {
       newOptions.push({
         label: 'Change equation',
-        icon: <RiCodeSSlashLine className={iconClasses} />,
+        icon: <TbMathFunction className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           // TODO: Implement equation change
+        },
+      });
+    } else if (block.type === BlockType.CODE) {
+      newOptions.push({
+        label: 'Change code',
+        icon: <RiCodeSSlashLine className={iconClasses} />,
+        onClick: (e: MouseEvent) => {
+          e.stopPropagation();
+          // TODO: Implement code change
         },
       });
     } else {
@@ -114,10 +124,19 @@ function BlockOptionsPanel({
         {
           label: 'Add equation',
           type: BlockType.FORMULA,
-          icon: <RiCodeSSlashLine className={iconClasses} />,
+          icon: <TbMathFunction className={iconClasses} />,
           onClick: (e: MouseEvent) => {
             e.stopPropagation();
             // TODO: Implement equation addition
+          },
+        },
+        {
+          label: 'Add code',
+          type: BlockType.CODE,
+          icon: <RiCodeSSlashLine className={iconClasses} />,
+          onClick: (e: MouseEvent) => {
+            e.stopPropagation();
+            // TODO: Implement code addition
           },
         },
       ];

@@ -24,6 +24,10 @@ export interface ImageBlockInfoProps extends BlockInfoBase {
   image: string;
 }
 
+export interface CodeBlockInfoProps extends BlockInfoBase {
+  language: string;
+}
+
 export class BlockInfo {
   block: SlateChildrenBlock;
   id: string;
@@ -102,6 +106,30 @@ export class ImageBlockInfo extends BlockInfo {
       filename: this.filename,
       type: this.type,
       image: this.image,
+      block: { ...this.block },
+      status: this.status,
+    });
+  }
+}
+
+export class CodeBlockInfo extends BlockInfo {
+  language: string;
+
+  constructor(props: CodeBlockInfoProps) {
+    super(props);
+    this.language = props.language;
+  }
+
+  setLanguage(language: string) {
+    this.language = language;
+  }
+
+  clone(): CodeBlockInfo {
+    return new CodeBlockInfo({
+      id: Math.random().toString(36).substr(2, 9),
+      filename: this.filename,
+      type: this.type,
+      language: this.language,
       block: { ...this.block },
       status: this.status,
     });

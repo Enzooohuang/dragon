@@ -373,7 +373,6 @@ export const Editables = ({
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       try {
-        console.log('onChange', value, newValue);
         if (!isEqual(value, newValue)) {
           setValue(newValue);
           setOpenPanelIndex(null);
@@ -397,7 +396,6 @@ export const Editables = ({
 
   useEffect(() => {
     if (action) {
-      console.log(action);
       try {
         Transforms.deselect(editor);
 
@@ -452,8 +450,15 @@ export const Editables = ({
       <Slate
         editor={editor}
         initialValue={value}
-        onValueChange={(newValue) => {
-          if (editable) {
+        onChange={(newValue) => {
+          const ops = editor.operations.filter((o) => {
+            if (o) {
+              return o.type !== 'set_selection';
+            }
+            return false;
+          });
+
+          if (editable && ops && Array.isArray(ops) && ops.length > 0) {
             onChange(newValue);
           }
         }}

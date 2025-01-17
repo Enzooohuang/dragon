@@ -3,7 +3,7 @@ import { RenderElementProps } from 'slate-react';
 import { CustomElement } from '../../types/slate';
 import { BlockType } from '../../enums/BlockType';
 import { BlockInfo, ImageBlockInfo } from '../../classes/BlockInfo';
-import { BulletBlock } from './TextBlocks';
+import { BulletBlock, CodeBlock } from './TextBlocks';
 import { StatusType } from '../../enums/StatusType';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -68,6 +68,9 @@ const Element = ({
           <div style={{ display: 'none' }}>{children}</div>
         </div>
       );
+      break;
+    case BlockType.CODE:
+      block = <CodeBlock element={element}> {children} </CodeBlock>;
       break;
     case BlockType.FORMULA:
       const latex = (element.block as BlockInfo).block.children[0].text;
