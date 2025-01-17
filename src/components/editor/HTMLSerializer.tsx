@@ -4,6 +4,7 @@ import {
   BlockInfo,
   ImageBlockInfo,
   BulletBlockInfo,
+  CodeBlockInfo,
 } from '../../classes/BlockInfo';
 import katex from 'katex';
 
@@ -12,6 +13,15 @@ const getBulletSymbol = (level: number): string => {
   if (level % 4 === 1) return '○';
   if (level % 4 === 2) return '■';
   return '□';
+};
+
+const escapeHtml = (unsafe: string): string => {
+  return unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 };
 
 const serializeNode = (node: Node): string => {
@@ -63,6 +73,19 @@ const serializeNode = (node: Node): string => {
         <span class="mr-2 select-none text-[10px] mt-1.5 flex-shrink-0">${bulletSymbol}</span>
         <div class="flex-grow">${children}</div>
       </div>`;
+    case BlockType.CODE:
+      const codeInfo = node.block as CodeBlockInfo;
+      const language = codeInfo.language || 'plaintext';
+      const code = node.children.map((child) => Node.string(child)).join('\n');
+      return `
+        <div class="relative my-2 rounded-md bg-gray-100 font-mono text-sm">
+          <div class="absolute right-3 top-2 text-xs text-gray-500">
+            ${language}
+          </div>
+          <pre class="mt-4 overflow-x-auto p-3">
+            <code class="language-${language}">${escapeHtml(code)}</code>
+          </pre>
+        </div>`;
     default:
       return `<div class="text-base mb-4">${children}</div>`;
   }
@@ -79,6 +102,9 @@ export const serializeToHTML = (editor: Editor): string => {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/default.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
     <title>Exported Document</title>
 </head>
 <body class="max-w-4xl mx-auto p-8">
