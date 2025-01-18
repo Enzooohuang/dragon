@@ -12,12 +12,14 @@ import {
 import { CustomElement } from '../types/slate';
 import axios from 'axios';
 import ChatBar from './ChatBar';
+import { Editor, Transforms } from 'slate';
 
 interface ChatBoxProps {
   targetEditorBlocks: BlockInfo[];
   selectedBlocks: CustomElement[];
   onRemoveSelectedBlocks: () => void;
   onAddBlocks: (blocks: BlockInfo[]) => void;
+  editor: Editor;
 }
 
 interface DroppedBlock {
@@ -31,6 +33,7 @@ function ChatBox({
   selectedBlocks,
   onRemoveSelectedBlocks,
   onAddBlocks,
+  editor,
 }: ChatBoxProps): JSX.Element | null {
   const [droppedBlocksMap, setDroppedBlocksMap] = useState<
     Map<string, DroppedBlock>
@@ -99,7 +102,7 @@ function ChatBox({
     });
   };
 
-  const onAcceptBlocks = () => {
+  const onAcceptBlocks = (shouldDeselect: boolean | undefined = true) => {
     targetEditorBlocks.forEach((block) => {
       if (block.status === StatusType.PENDING) {
         block.setStatus(StatusType.ACCEPTED);
@@ -108,6 +111,11 @@ function ChatBox({
     targetEditorBlocks = targetEditorBlocks.filter(
       (block) => block.status !== StatusType.OLD,
     );
+    Editor.withoutNormalizing(editor, () => {
+      if (shouldDeselect) {
+        Transforms.deselect(editor);
+      }
+    });
     onAddBlocks(targetEditorBlocks);
   };
 
@@ -120,6 +128,9 @@ function ChatBox({
     targetEditorBlocks = targetEditorBlocks.filter(
       (block) => block.status !== StatusType.PENDING,
     );
+    Editor.withoutNormalizing(editor, () => {
+      Transforms.deselect(editor);
+    });
     onAddBlocks(targetEditorBlocks);
   };
 
@@ -207,7 +218,7 @@ function ChatBox({
         <div className="absolute top-[-15px] right-5 z-10 flex justify-end gap-2 p-2 bg-transparent">
           <button
             className="px-3 py-1 bg-[#017b01] backdrop-blur-sm text-white rounded-lg hover:bg-[#009100] text-sm transition-colors shadow-sm"
-            onClick={onAcceptBlocks}
+            onClick={() => onAcceptBlocks()}
           >
             Accept
           </button>
@@ -273,7 +284,7 @@ function ChatBox({
           isLoading={isLoading}
           onMessageChange={setMessage}
           onSend={() => {
-            onAcceptBlocks();
+            onAcceptBlocks(false);
             onSendMessage();
           }}
           placeholder="Want some help? Try drag blocks here for context!"

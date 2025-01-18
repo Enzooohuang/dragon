@@ -9,6 +9,7 @@ import { Descendant } from 'slate';
 import { ActionType } from '../enums/ActionType';
 import ChatBox from './ChatBox';
 import { CustomElement } from '../types/slate';
+import { Editor } from 'slate';
 
 interface TargetEditorProps {
   blocks: BlockInfo[];
@@ -34,6 +35,7 @@ function TargetEditor({
     useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
+  const [editor, setEditor] = useState<Editor | null>(null);
 
   useEffect(() => {
     // initalization and title sanity check logic
@@ -171,6 +173,10 @@ function TargetEditor({
     [blocks, getDropIndicatorElementID],
   );
 
+  const handleEditorReady = (newEditor: Editor) => {
+    setEditor(newEditor);
+  };
+
   return (
     <div className="editor flex flex-col flex-1 overflow-hidden h-full overflow-y-auto overflow-x-hidden bg-white relative min-w-0">
       <div
@@ -190,15 +196,19 @@ function TargetEditor({
           onSelectionChange={setSelectedBlocks}
           selectedBlocks={selectedBlocks}
           onUpdateHTML={onUpdateHTML}
+          onEditorReady={handleEditorReady}
         />
       </div>
       <div className="flex-shrink-0 b-5">
-        <ChatBox
-          targetEditorBlocks={blocks}
-          selectedBlocks={selectedBlocks}
-          onRemoveSelectedBlocks={() => setSelectedBlocks([])}
-          onAddBlocks={onAddBlock}
-        />
+        {editor && (
+          <ChatBox
+            targetEditorBlocks={blocks}
+            selectedBlocks={selectedBlocks}
+            onRemoveSelectedBlocks={() => setSelectedBlocks([])}
+            onAddBlocks={onAddBlock}
+            editor={editor}
+          />
+        )}
       </div>
     </div>
   );

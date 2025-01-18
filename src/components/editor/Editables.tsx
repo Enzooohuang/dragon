@@ -54,6 +54,7 @@ interface EditablesProps {
   action?: Action | null;
   setAction?: (action: Action | null) => void;
   onUpdateHTML?: (html: string) => void;
+  onEditorReady?: (editor: SlateEditor) => void;
 }
 
 export const Editables = ({
@@ -67,6 +68,7 @@ export const Editables = ({
   action,
   setAction,
   onUpdateHTML,
+  onEditorReady,
 }: EditablesProps): JSX.Element => {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
   const [value, setValue] = useState<Descendant[]>(() =>
@@ -332,6 +334,7 @@ export const Editables = ({
 
   useEffect(() => {
     if (blocks.length > 0) {
+      console.log('new blocks', blocks);
       try {
         const slateBlocks = getSlateBlocks(
           blocks,
@@ -372,6 +375,7 @@ export const Editables = ({
 
   const onChange = useCallback(
     (newValue: Descendant[]) => {
+      console.log('onChange', newValue);
       try {
         if (!isEqual(value, newValue)) {
           setValue(newValue);
@@ -396,6 +400,7 @@ export const Editables = ({
 
   useEffect(() => {
     if (action) {
+      console.log('action', action);
       try {
         Transforms.deselect(editor);
 
@@ -444,6 +449,12 @@ export const Editables = ({
       }
     }
   }, [action, editor, setAction]);
+
+  useEffect(() => {
+    if (onEditorReady) {
+      onEditorReady(editor);
+    }
+  }, [editor, onEditorReady]);
 
   return (
     <div className="editable-div" onMouseDown={handleEditorClick}>
