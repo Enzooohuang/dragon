@@ -334,7 +334,6 @@ export const Editables = ({
 
   useEffect(() => {
     if (blocks.length > 0) {
-      console.log('new blocks', blocks);
       try {
         const slateBlocks = getSlateBlocks(
           blocks,
@@ -375,7 +374,6 @@ export const Editables = ({
 
   const onChange = useCallback(
     (newValue: Descendant[]) => {
-      console.log('onChange', newValue);
       try {
         if (!isEqual(value, newValue)) {
           setValue(newValue);
