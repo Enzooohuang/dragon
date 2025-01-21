@@ -6,6 +6,14 @@
   @apply flex flex-col flex-1 min-w-0 overflow-hidden;
 }
 
+.editor-container.hidden {
+  display: none;
+}
+
+.editor-container.full-width {
+  width: 100%;
+}
+
 .logo-container {
   @apply flex items-center px-5 py-2 bg-white z-[100] mr-px shrink-0;
 }
@@ -96,6 +104,10 @@
 
 .collapse-icon {
   @apply w-6 h-6;
+}
+
+.collapse-icon.rotate-180 {
+  transform: rotate(180deg);
 }
 
 .file-name {

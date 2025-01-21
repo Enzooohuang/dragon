@@ -45,6 +45,7 @@ function Workspace(): JSX.Element {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
+  const [isLeftSideHidden, setIsLeftSideHidden] = useState<boolean>(false);
   useScrollable(workspaceRef);
 
   useEffect(() => {
@@ -161,9 +162,13 @@ function Workspace(): JSX.Element {
     }
   };
 
+  const toggleLeftSide = () => {
+    setIsLeftSideHidden(!isLeftSideHidden);
+  };
+
   return (
     <div className="App" ref={workspaceRef}>
-      <div className="editor-container">
+      <div className={`editor-container ${isLeftSideHidden ? 'hidden' : ''}`}>
         <div className="logo-container">
           <img
             src={logo}
@@ -263,10 +268,27 @@ function Workspace(): JSX.Element {
           mode={mode}
         />
       </div>
-      <Divider />
-      <div className="editor-container">
-        <div className="target-header">
-          <img src={collapseIcon} alt="Collapse" className="collapse-icon" />
+      {!isLeftSideHidden && <Divider />}
+      <div
+        className={`editor-container ${isLeftSideHidden ? 'full-width' : ''}`}
+      >
+        <div className="target-header mt-1">
+          {isLeftSideHidden && (
+            <img
+              src={logo}
+              alt="Logo"
+              className="w-[120px] h-auto mr-4"
+              onClick={() => navigate('/')}
+              style={{ cursor: 'pointer' }}
+            />
+          )}
+          <img
+            src={collapseIcon}
+            alt="Collapse"
+            className={`collapse-icon ${isLeftSideHidden ? '' : 'rotate-180'}`}
+            onClick={toggleLeftSide}
+            style={{ cursor: 'pointer' }}
+          />
           <div className="file-name">
             COMP445 /{' '}
             {rightBlocks &&
@@ -316,6 +338,7 @@ function Workspace(): JSX.Element {
           onAddBlock={addNewBlock}
           onUpdateBlocks={onUpdateBlocks}
           onUpdateHTML={setHtml}
+          isLeftSideHidden={isLeftSideHidden}
         />
       </div>
     </div>

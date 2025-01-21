@@ -16,6 +16,7 @@ interface TargetEditorProps {
   onAddBlock: (blocks: BlockInfo[]) => void;
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   onUpdateHTML?: (html: string) => void;
+  isLeftSideHidden: boolean;
 }
 
 export interface Action {
@@ -30,6 +31,7 @@ function TargetEditor({
   onAddBlock,
   onUpdateBlocks,
   onUpdateHTML,
+  isLeftSideHidden,
 }: TargetEditorProps): JSX.Element {
   const [showDropIndicatorOnElementID, setShowDropIndicatorOnElementID] =
     useState<string | null>(null);
@@ -180,7 +182,9 @@ function TargetEditor({
   return (
     <div className="editor flex flex-col flex-1 overflow-hidden h-full overflow-y-auto overflow-x-hidden bg-white relative min-w-0">
       <div
-        className="flex-1 overflow-y-auto relative pl-2 pr-2 h-full"
+        className={`flex-1 overflow-y-auto relative  h-full ${
+          isLeftSideHidden ? 'pl-[25%] pr-[25%]' : 'pl-2 pr-2'
+        }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
