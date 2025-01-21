@@ -268,7 +268,7 @@ function Workspace(): JSX.Element {
         <div className="target-header">
           <img src={collapseIcon} alt="Collapse" className="collapse-icon" />
           <div className="file-name">
-            Personal Folder /{' '}
+            COMP445 /{' '}
             {rightBlocks &&
             rightBlocks.length > 0 &&
             rightBlocks[0].type === BlockType.TITLE &&
@@ -293,12 +293,12 @@ function Workspace(): JSX.Element {
                     >
                       Export as HTML
                     </button>
-                    {/* <button
+                    <button
                       className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                      onClick={handleExportPDF}
+                      onClick={() => {}}
                     >
                       Export as PDF
-                    </button> */}
+                    </button>
                   </div>
                 </div>
               )}

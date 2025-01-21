@@ -86,10 +86,10 @@ const LandingPage = () => {
       </header>
 
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
-        <section className="mb-8 p-8 bg-white rounded-lg shadow-sm">
-          <h2 className="text-xl font-semibold mb-4">Welcome Section</h2>
+        <section className="mb-8 p-8 bg-white">
+          <h2 className="text-xl font-semibold mb-4">Welcome to DragOn!</h2>
           <p className="text-gray-700 mb-8">
-            Welcome to our application. This is the main introduction section.
+            A No-code Authoring Tool for Human-AI Coworking
           </p>
 
           <div className="flex gap-4 flex-wrap">
@@ -136,10 +136,9 @@ const LandingPage = () => {
           </div>
         </section>
 
-        <section className="mb-8 p-8 bg-white rounded-lg shadow-sm">
+        {/* <section className="mb-8 p-8 bg-white rounded-lg shadow-sm">
           <h2 className="text-xl font-semibold mb-4">Features</h2>
           <p className="text-gray-700">Highlight your main features here.</p>
-          {/* Add feature list or cards */}
         </section>
 
         <section className="mb-8 p-8 bg-white rounded-lg shadow-sm">
@@ -154,14 +153,11 @@ const LandingPage = () => {
           <p className="text-gray-700">
             Call to action section for user engagement.
           </p>
-          {/* Add CTA button or form */}
-        </section>
+        </section> */}
       </main>
 
       <footer className="p-4 bg-gray-100 mt-auto text-center">
-        <p className="text-gray-600">
-          © 2024 Your App Name. All rights reserved.
-        </p>
+        <p className="text-gray-600">© 2025 DragOn. All rights reserved.</p>
       </footer>
     </div>
   );

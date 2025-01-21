@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+body,
+html {
+  overflow: hidden;
+}
+
 /* Keep any custom base styles below the Tailwind imports */
 body {
   margin: 0;
