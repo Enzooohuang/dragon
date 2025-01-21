@@ -203,7 +203,11 @@ function TargetEditor({
           onEditorReady={handleEditorReady}
         />
       </div>
-      <div className="flex-shrink-0 b-5">
+      <div
+        className={`flex-shrink-0 b-5 ${
+          isLeftSideHidden ? 'pl-[25%] pr-[25%]' : ''
+        }`}
+      >
         {editor && (
           <ChatBox
             targetEditorBlocks={blocks}
