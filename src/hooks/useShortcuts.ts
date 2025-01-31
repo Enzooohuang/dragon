@@ -471,6 +471,18 @@ export const useShortcuts = (editor: CustomEditor) => {
           }),
         );
 
+        // if selection is a image or formula, delete the image or formula and deselect everything
+        if (
+          currentElement.block.type === BlockType.IMAGE ||
+          currentElement.block.type === BlockType.FORMULA ||
+          currentElement.block.type === BlockType.CODE
+        ) {
+          event.preventDefault();
+          Transforms.removeNodes(editor, { at: path });
+          Transforms.deselect(editor);
+          return;
+        }
+
         // If multiple blocks are selected and all texts in title are selected, create a new empty title block with remaining text
         if (selectedBlocks.length > 1 || !Range.isCollapsed(selection)) {
           if (
@@ -614,31 +626,20 @@ export const useShortcuts = (editor: CustomEditor) => {
             // If previous block is image or formula, remove current block
             if (
               previousElement.block.type === BlockType.IMAGE ||
-              previousElement.block.type === BlockType.FORMULA
+              previousElement.block.type === BlockType.FORMULA ||
+              previousElement.block.type === BlockType.CODE
             ) {
-              const prevPrevElement = editor.children[
-                path[0] - 2
-              ] as CustomElement;
               // Only handle when cursor is at start
               event.preventDefault();
               Editor.withoutNormalizing(editor, () => {
+                // Only remove the current block if it's empty
                 if (
                   currentElement.children.length === 1 &&
                   currentElement.children[0].text === ''
                 ) {
                   Transforms.removeNodes(editor, { at: [path[0]] });
+                  Transforms.deselect(editor);
                 }
-                // Remove the current block
-                Transforms.removeNodes(editor, { at: [path[0] - 1] });
-
-                // Move cursor to end of previous block
-                Transforms.select(editor, {
-                  path: [path[0] - 2, prevPrevElement.children.length - 1],
-                  offset:
-                    prevPrevElement.children[
-                      prevPrevElement.children.length - 1
-                    ].text.length,
-                });
               });
               return;
             } else if (previousElement.block.type === BlockType.TITLE) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { RenderElementProps } from 'slate-react';
+import { RenderElementProps, useSlateStatic, ReactEditor } from 'slate-react';
 import { CustomElement } from '../../types/slate';
 import { BlockType } from '../../enums/BlockType';
 import { BlockInfo, ImageBlockInfo } from '../../classes/BlockInfo';
@@ -7,12 +7,14 @@ import { BulletBlock, CodeBlock } from './TextBlocks';
 import { StatusType } from '../../enums/StatusType';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { Transforms, Path } from 'slate';
 
 const Element = ({
   element,
   attributes,
   children,
 }: RenderElementProps & { element: CustomElement }): JSX.Element => {
+  const editor = useSlateStatic();
   let block = null;
   const getStatusStyles = () => {
     switch (element.block.status) {
@@ -23,6 +25,12 @@ const Element = ({
       default:
         return '';
     }
+  };
+
+  const handleBlockClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const path = ReactEditor.findPath(editor, element);
+    Transforms.select(editor, path);
   };
 
   switch (element.type) {
@@ -58,19 +66,31 @@ const Element = ({
         <div
           className="flex justify-center items-center"
           contentEditable={false}
+          onClick={handleBlockClick}
           {...attributes}
         >
           <img
             src={(element.block as ImageBlockInfo).image}
             className="max-w-96 max-h-96"
             alt="document"
+            contentEditable={false}
+            draggable={false}
           />
-          <div style={{ display: 'none' }}>{children}</div>
+          <div
+            contentEditable={false}
+            className="absolute opacity-0 select-none pointer-events-none"
+          >
+            {children}
+          </div>
         </div>
       );
       break;
     case BlockType.CODE:
-      block = <CodeBlock element={element}> {children} </CodeBlock>;
+      block = (
+        <div contentEditable={false} onClick={handleBlockClick} {...attributes}>
+          <CodeBlock element={element}>{children}</CodeBlock>
+        </div>
+      );
       break;
     case BlockType.FORMULA:
       const latex = (element.block as BlockInfo).block.children[0].text;
@@ -80,9 +100,16 @@ const Element = ({
         output: 'mathml',
       });
       block = (
-        <div contentEditable={false} className="formula-block">
+        <div
+          contentEditable={false}
+          className="formula-block"
+          onClick={handleBlockClick}
+          {...attributes}
+        >
           <div dangerouslySetInnerHTML={{ __html: renderedFormula }} />
-          <div style={{ display: 'none' }}>{children}</div>
+          <div className="absolute opacity-0 select-none pointer-events-none">
+            {children}
+          </div>
         </div>
       );
       break;
