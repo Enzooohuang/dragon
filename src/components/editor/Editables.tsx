@@ -55,9 +55,8 @@ interface EditablesProps {
   setAction?: (action: Action | null) => void;
   onUpdateHTML?: (html: string) => void;
   onEditorReady?: (editor: SlateEditor) => void;
-  handleAddingBlockToAIContext?: (
-    block: BlockInfo,
-    index: number,
+  handleAddingBlockToAIContext: (
+    blocks: CustomElement[],
     toolType: AIToolType,
   ) => void;
 }
@@ -214,12 +213,40 @@ export const Editables = ({
           setOpenPanelIndex(null);
         };
 
-        const onAddingBlockToAIContext = (
-          block: BlockInfo,
+        const handleAddingToAIContext = (
           index: number,
           toolType: AIToolType,
         ) => {
-          handleAddingBlockToAIContext?.(block, index, toolType);
+          if (!editor.selection) {
+            handleAddingBlockToAIContext(
+              [editor.children[index]] as CustomElement[],
+              toolType,
+            );
+            return;
+          }
+
+          const [start, end] = SlateEditor.edges(editor, editor.selection);
+          const startPath = start.path[0];
+          const endPath = end.path[0];
+
+          // Check if clicked index is within the selected range
+          if (index >= startPath && index <= endPath) {
+            // Pass all selected blocks with their indices
+            const selectedBlocks = editor.children.slice(
+              start.path[0],
+              end.path[0] + 1,
+            );
+            handleAddingBlockToAIContext(
+              selectedBlocks as CustomElement[],
+              toolType,
+            );
+          } else {
+            handleAddingBlockToAIContext(
+              [editor.children[index]] as CustomElement[],
+              toolType,
+            );
+            Transforms.deselect(editor);
+          }
           setOpenPanelIndex(null);
         };
 
@@ -278,14 +305,15 @@ export const Editables = ({
                       {/* Add BlockOptionsPanel */}
                       {openPanelIndex === element.index && (
                         <BlockOptionsPanel
-                          index={element.index}
                           editable={editable}
                           block={element.block}
                           onAddBlock={handleAddBlock}
                           onStyleChange={(format) =>
                             handleStyleChange(editor, format)
                           }
-                          onAddingBlockToAIContext={onAddingBlockToAIContext}
+                          onAddingBlockToAIContext={(toolType) =>
+                            handleAddingToAIContext(element.index, toolType)
+                          }
                         />
                       )}
                     </div>

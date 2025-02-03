@@ -18,16 +18,11 @@ import { TbMathFunction } from 'react-icons/tb';
 import { AIToolType } from '../enums/AIToolType';
 
 interface BlockOptionsPanelProps {
-  index: number;
   editable: boolean;
   block: BlockInfo;
   onAddBlock: (e: MouseEvent) => void;
   onStyleChange: (newFormat: BlockFormat) => void;
-  onAddingBlockToAIContext?: (
-    block: BlockInfo,
-    index: number,
-    toolType: AIToolType,
-  ) => void;
+  onAddingBlockToAIContext: (toolType: AIToolType) => void;
 }
 
 interface Option {
@@ -38,7 +33,6 @@ interface Option {
 }
 
 function BlockOptionsPanel({
-  index,
   editable,
   block,
   onAddBlock,
@@ -59,11 +53,7 @@ function BlockOptionsPanel({
       icon: <RiRobot2Line className={iconClasses} />,
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
-        onAddingBlockToAIContext?.(
-          block,
-          editable ? index : index + 1,
-          AIToolType.CHATBOT,
-        );
+        onAddingBlockToAIContext(AIToolType.CHATBOT);
       },
     });
 
@@ -72,11 +62,7 @@ function BlockOptionsPanel({
       icon: <RiEditLine className={iconClasses} />,
       onClick: (e: MouseEvent) => {
         e.stopPropagation();
-        onAddingBlockToAIContext?.(
-          block,
-          editable ? index : index + 1,
-          AIToolType.COMPOSER,
-        );
+        onAddingBlockToAIContext(AIToolType.COMPOSER);
       },
     });
 
@@ -201,9 +187,7 @@ function BlockOptionsPanel({
     onStyleChange,
     onAddingBlockToAIContext,
     block.type,
-    block,
     editable,
-    index,
   ]);
 
   if (!block) return <div style={{ display: 'none' }} />;

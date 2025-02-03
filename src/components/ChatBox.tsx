@@ -21,15 +21,13 @@ interface ChatBoxProps {
   onAddBlocks: (blocks: BlockInfo[]) => void;
   editor: Editor;
   pendingAIComposerContext?: {
-    block: BlockInfo;
-    index: number;
+    blocks: CustomElement[];
     source: ContextSourceType;
   };
   setPendingAIComposerContext: (
     context:
       | {
-          block: BlockInfo;
-          index: number;
+          blocks: CustomElement[];
           source: ContextSourceType;
         }
       | undefined,
@@ -119,23 +117,31 @@ function ChatBox({
 
   useEffect(() => {
     if (pendingAIComposerContext) {
-      let sourceName = '';
-      if (pendingAIComposerContext.source === ContextSourceType.SOURCE) {
-        sourceName = pendingAIComposerContext.block.filename;
-      } else if (pendingAIComposerContext.source === ContextSourceType.TARGET) {
-        sourceName = 'Target';
-      } else if (
-        pendingAIComposerContext.source === ContextSourceType.CHATBOT
-      ) {
-        sourceName = 'Chat';
-      }
-
       setDroppedBlocksMap((prev) => {
         const newMap = new Map(prev);
-        newMap.set(pendingAIComposerContext.block.id, {
-          block: pendingAIComposerContext.block,
-          index: pendingAIComposerContext.index,
-          sourceName: sourceName,
+        pendingAIComposerContext.blocks.forEach((block) => {
+          let sourceName = '';
+          let index = 0;
+          if (pendingAIComposerContext.source === ContextSourceType.SOURCE) {
+            sourceName = block.block.filename;
+            index = block.index + 1;
+          } else if (
+            pendingAIComposerContext.source === ContextSourceType.TARGET
+          ) {
+            sourceName = 'Target';
+            index = block.index;
+          } else if (
+            pendingAIComposerContext.source === ContextSourceType.CHATBOT
+          ) {
+            sourceName = 'Chat';
+            index = block.index + 1;
+          }
+
+          newMap.set(block.block.id, {
+            block: block.block,
+            index: index,
+            sourceName: sourceName,
+          });
         });
         return newMap;
       });

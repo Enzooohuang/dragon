@@ -20,6 +20,7 @@ import QAEditor from './QAEditor';
 import html2pdf, { Html2PdfOptions } from 'html2pdf.js';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
+import { CustomElement } from '../types/slate';
 const BREAKPOINT_WIDTH = 1350;
 
 interface SourceBlocksMap {
@@ -49,16 +50,14 @@ function Workspace(): JSX.Element {
   const [isLeftSideHidden, setIsLeftSideHidden] = useState<boolean>(false);
   const [pendingAIChatbotContext, setPendingAIChatbotContext] = useState<
     | {
-        block: BlockInfo;
-        index: number;
+        blocks: CustomElement[];
         source: ContextSourceType;
       }
     | undefined
   >();
   const [pendingAIComposerContext, setPendingAIComposerContext] = useState<
     | {
-        block: BlockInfo;
-        index: number;
+        blocks: CustomElement[];
         source: ContextSourceType;
       }
     | undefined
@@ -185,16 +184,15 @@ function Workspace(): JSX.Element {
   };
 
   const handleAddingBlockToAIContext = (
-    block: BlockInfo,
-    index: number,
+    blocks: CustomElement[],
     toolType: AIToolType,
     source: ContextSourceType,
   ) => {
     if (toolType === AIToolType.CHATBOT) {
-      setPendingAIChatbotContext({ block, index, source });
+      setPendingAIChatbotContext({ blocks, source });
       setMode('chat');
     } else if (toolType === AIToolType.COMPOSER) {
-      setPendingAIComposerContext({ block, index, source });
+      setPendingAIComposerContext({ blocks, source });
     }
   };
 

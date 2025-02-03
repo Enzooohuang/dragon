@@ -23,7 +23,6 @@ export const useDragHandling = (
       e.stopPropagation();
 
       if (e.target instanceof HTMLElement) {
-        console.log('target', e.target);
         if (editor.selection) {
           const selectedText = SlateEditor.string(editor, editor.selection);
           e.dataTransfer.setData('text/plain', selectedText);

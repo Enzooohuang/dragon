@@ -20,21 +20,18 @@ interface TargetEditorProps {
   onUpdateHTML?: (html: string) => void;
   isLeftSideHidden: boolean;
   handleAddingBlockToAIContext: (
-    block: BlockInfo,
-    index: number,
+    blocks: CustomElement[],
     toolType: AIToolType,
     source: ContextSourceType,
   ) => void;
   pendingAIComposerContext?: {
-    block: BlockInfo;
-    index: number;
+    blocks: CustomElement[];
     source: ContextSourceType;
   };
   setPendingAIComposerContext: (
     context:
       | {
-          block: BlockInfo;
-          index: number;
+          blocks: CustomElement[];
           source: ContextSourceType;
         }
       | undefined,
@@ -226,10 +223,9 @@ function TargetEditor({
           selectedBlocks={selectedBlocks}
           onUpdateHTML={onUpdateHTML}
           onEditorReady={handleEditorReady}
-          handleAddingBlockToAIContext={(block, index, toolType) =>
+          handleAddingBlockToAIContext={(blocks, toolType) =>
             handleAddingBlockToAIContext(
-              block,
-              index,
+              blocks,
               toolType,
               ContextSourceType.TARGET,
             )

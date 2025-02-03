@@ -19,19 +19,15 @@ interface QAEditorProps {
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
   handleAddingBlockToAIContext: (
-    block: BlockInfo,
-    index: number,
+    blocks: CustomElement[],
     toolType: AIToolType,
     source: ContextSourceType,
   ) => void;
   setPendingAIChatbotContext: (
-    block:
-      | { block: BlockInfo; index: number; source: ContextSourceType }
-      | undefined,
+    blocks: { blocks: CustomElement[]; source: ContextSourceType } | undefined,
   ) => void;
   pendingAIChatbotContext?: {
-    block: BlockInfo;
-    index: number;
+    blocks: CustomElement[];
     source: ContextSourceType;
   };
 }
@@ -173,20 +169,30 @@ function QAEditor({
 
   useEffect(() => {
     if (pendingAIChatbotContext) {
-      let sourceName = '';
-      if (pendingAIChatbotContext.source === ContextSourceType.SOURCE) {
-        sourceName = pendingAIChatbotContext.block.filename;
-      } else if (pendingAIChatbotContext.source === ContextSourceType.TARGET) {
-        sourceName = 'Target';
-      } else if (pendingAIChatbotContext.source === ContextSourceType.CHATBOT) {
-        sourceName = 'Chat';
-      }
       setDroppedBlocksMap((prev) => {
         const newMap = new Map(prev);
-        newMap.set(pendingAIChatbotContext.block.id, {
-          block: pendingAIChatbotContext.block,
-          index: pendingAIChatbotContext.index,
-          sourceName: sourceName,
+        pendingAIChatbotContext.blocks.forEach((block) => {
+          let sourceName = '';
+          let index = 0;
+          if (pendingAIChatbotContext.source === ContextSourceType.SOURCE) {
+            sourceName = block.block.filename;
+            index = block.index + 1;
+          } else if (
+            pendingAIChatbotContext.source === ContextSourceType.TARGET
+          ) {
+            sourceName = 'Target';
+            index = block.index;
+          } else if (
+            pendingAIChatbotContext.source === ContextSourceType.CHATBOT
+          ) {
+            sourceName = 'Chat';
+            index = block.index + 1;
+          }
+          newMap.set(block.block.id, {
+            block: block.block,
+            index: index,
+            sourceName: sourceName,
+          });
         });
         return newMap;
       });
@@ -214,10 +220,9 @@ function QAEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
-          handleAddingBlockToAIContext={(block, index, toolType) =>
+          handleAddingBlockToAIContext={(blocks, toolType) =>
             handleAddingBlockToAIContext(
-              block,
-              index,
+              blocks,
               toolType,
               ContextSourceType.CHATBOT,
             )

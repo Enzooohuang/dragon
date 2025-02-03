@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { BlockInfo } from '../classes/BlockInfo';
 import '../styles/SourceEditor.css';
 import { Editables } from './editor/Editables';
@@ -17,8 +17,7 @@ interface SourceEditorProps {
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
   handleAddingBlockToAIContext: (
-    block: BlockInfo,
-    index: number,
+    blocks: CustomElement[],
     toolType: AIToolType,
     source: ContextSourceType,
   ) => void;
@@ -99,10 +98,9 @@ function SourceEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
-          handleAddingBlockToAIContext={(block, index, toolType) =>
+          handleAddingBlockToAIContext={(blocks, toolType) =>
             handleAddingBlockToAIContext(
-              block,
-              index,
+              blocks,
               toolType,
               ContextSourceType.SOURCE,
             )
