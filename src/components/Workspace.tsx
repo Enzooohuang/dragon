@@ -18,7 +18,8 @@ import '../styles/Workspace.css';
 import { useScrollable } from '../hooks/useScrollable';
 import QAEditor from './QAEditor';
 import html2pdf, { Html2PdfOptions } from 'html2pdf.js';
-
+import { AIToolType } from '../enums/AIToolType';
+import { ContextSourceType } from '../enums/ContextSourceType';
 const BREAKPOINT_WIDTH = 1350;
 
 interface SourceBlocksMap {
@@ -46,10 +47,22 @@ function Workspace(): JSX.Element {
   const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
   const [isLeftSideHidden, setIsLeftSideHidden] = useState<boolean>(false);
-  const [pendingAIContext, setPendingAIContext] = useState<{
-    block: BlockInfo;
-    index: number;
-  }>();
+  const [pendingAIChatbotContext, setPendingAIChatbotContext] = useState<
+    | {
+        block: BlockInfo;
+        index: number;
+        source: ContextSourceType;
+      }
+    | undefined
+  >();
+  const [pendingAIComposerContext, setPendingAIComposerContext] = useState<
+    | {
+        block: BlockInfo;
+        index: number;
+        source: ContextSourceType;
+      }
+    | undefined
+  >();
 
   useScrollable(workspaceRef);
 
@@ -171,10 +184,18 @@ function Workspace(): JSX.Element {
     setIsLeftSideHidden(!isLeftSideHidden);
   };
 
-  const handleAddingBlockToAIContext = (block: BlockInfo, index: number) => {
-    console.log('handleAddingBlockToAIContext', block, index);
-    setPendingAIContext({ block, index });
-    setMode('chat');
+  const handleAddingBlockToAIContext = (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+    source: ContextSourceType,
+  ) => {
+    if (toolType === AIToolType.CHATBOT) {
+      setPendingAIChatbotContext({ block, index, source });
+      setMode('chat');
+    } else if (toolType === AIToolType.COMPOSER) {
+      setPendingAIComposerContext({ block, index, source });
+    }
   };
 
   return (
@@ -279,8 +300,8 @@ function Workspace(): JSX.Element {
           onUpdateBlocks={handleUpdateQABlocks}
           mode={mode}
           handleAddingBlockToAIContext={handleAddingBlockToAIContext}
-          pendingAIContext={pendingAIContext}
-          setPendingAIContext={setPendingAIContext}
+          pendingAIChatbotContext={pendingAIChatbotContext}
+          setPendingAIChatbotContext={setPendingAIChatbotContext}
         />
       </div>
       {!isLeftSideHidden && <Divider />}
@@ -354,6 +375,9 @@ function Workspace(): JSX.Element {
           onUpdateBlocks={onUpdateBlocks}
           onUpdateHTML={setHtml}
           isLeftSideHidden={isLeftSideHidden}
+          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
+          pendingAIComposerContext={pendingAIComposerContext}
+          setPendingAIComposerContext={setPendingAIComposerContext}
         />
       </div>
     </div>

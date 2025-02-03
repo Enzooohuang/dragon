@@ -1,4 +1,4 @@
-import React, { useState, DragEvent } from 'react';
+import React, { useState, DragEvent, useEffect } from 'react';
 import uploadIcon from '../assets/uploadfile.svg';
 import editIcon from '../assets/editing.svg';
 import { BlockType } from '../enums/BlockType';
@@ -13,13 +13,27 @@ import { CustomElement } from '../types/slate';
 import axios from 'axios';
 import ChatBar from './ChatBar';
 import { Editor, Transforms } from 'slate';
-
+import { ContextSourceType } from '../enums/ContextSourceType';
 interface ChatBoxProps {
   targetEditorBlocks: BlockInfo[];
   selectedBlocks: CustomElement[];
   onRemoveSelectedBlocks: () => void;
   onAddBlocks: (blocks: BlockInfo[]) => void;
   editor: Editor;
+  pendingAIComposerContext?: {
+    block: BlockInfo;
+    index: number;
+    source: ContextSourceType;
+  };
+  setPendingAIComposerContext: (
+    context:
+      | {
+          block: BlockInfo;
+          index: number;
+          source: ContextSourceType;
+        }
+      | undefined,
+  ) => void;
 }
 
 interface DroppedBlock {
@@ -34,6 +48,8 @@ function ChatBox({
   onRemoveSelectedBlocks,
   onAddBlocks,
   editor,
+  pendingAIComposerContext,
+  setPendingAIComposerContext,
 }: ChatBoxProps): JSX.Element | null {
   const [droppedBlocksMap, setDroppedBlocksMap] = useState<
     Map<string, DroppedBlock>
@@ -93,6 +109,32 @@ function ChatBox({
       return newMap;
     });
   };
+
+  useEffect(() => {
+    if (pendingAIComposerContext) {
+      let sourceName = '';
+      if (pendingAIComposerContext.source === ContextSourceType.SOURCE) {
+        sourceName = pendingAIComposerContext.block.filename;
+      } else if (pendingAIComposerContext.source === ContextSourceType.TARGET) {
+        sourceName = 'Target';
+      } else if (
+        pendingAIComposerContext.source === ContextSourceType.CHATBOT
+      ) {
+        sourceName = 'Chat';
+      }
+
+      setDroppedBlocksMap((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(pendingAIComposerContext.block.id, {
+          block: pendingAIComposerContext.block,
+          index: pendingAIComposerContext.index,
+          sourceName: sourceName,
+        });
+        return newMap;
+      });
+      setPendingAIComposerContext(undefined);
+    }
+  }, [pendingAIComposerContext, setPendingAIComposerContext]);
 
   const onRemoveBlock = (blockId: string) => {
     setDroppedBlocksMap((prev) => {

@@ -42,7 +42,7 @@ import { serializeToHTML } from './HTMLSerializer';
 import { useEditorClick } from '../../hooks/useEditorClick';
 import { usePasteHandler } from '../../hooks/usePasteHandler';
 import isEqual from 'lodash/isEqual';
-
+import { AIToolType } from '../../enums/AIToolType';
 interface EditablesProps {
   blocks: BlockInfo[];
   editable: boolean;
@@ -55,7 +55,11 @@ interface EditablesProps {
   setAction?: (action: Action | null) => void;
   onUpdateHTML?: (html: string) => void;
   onEditorReady?: (editor: SlateEditor) => void;
-  handleAddingBlockToAIContext?: (block: BlockInfo, index: number) => void;
+  handleAddingBlockToAIContext?: (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+  ) => void;
 }
 
 export const Editables = ({
@@ -210,8 +214,12 @@ export const Editables = ({
           setOpenPanelIndex(null);
         };
 
-        const onAddingBlockToAIContext = (block: BlockInfo, index: number) => {
-          handleAddingBlockToAIContext?.(block, index);
+        const onAddingBlockToAIContext = (
+          block: BlockInfo,
+          index: number,
+          toolType: AIToolType,
+        ) => {
+          handleAddingBlockToAIContext?.(block, index, toolType);
           setOpenPanelIndex(null);
         };
 

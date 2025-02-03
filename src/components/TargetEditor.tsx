@@ -10,6 +10,8 @@ import { ActionType } from '../enums/ActionType';
 import ChatBox from './ChatBox';
 import { CustomElement } from '../types/slate';
 import { Editor } from 'slate';
+import { AIToolType } from '../enums/AIToolType';
+import { ContextSourceType } from '../enums/ContextSourceType';
 
 interface TargetEditorProps {
   blocks: BlockInfo[];
@@ -17,6 +19,26 @@ interface TargetEditorProps {
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   onUpdateHTML?: (html: string) => void;
   isLeftSideHidden: boolean;
+  handleAddingBlockToAIContext: (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+    source: ContextSourceType,
+  ) => void;
+  pendingAIComposerContext?: {
+    block: BlockInfo;
+    index: number;
+    source: ContextSourceType;
+  };
+  setPendingAIComposerContext: (
+    context:
+      | {
+          block: BlockInfo;
+          index: number;
+          source: ContextSourceType;
+        }
+      | undefined,
+  ) => void;
 }
 
 export interface Action {
@@ -32,6 +54,9 @@ function TargetEditor({
   onUpdateBlocks,
   onUpdateHTML,
   isLeftSideHidden,
+  handleAddingBlockToAIContext,
+  pendingAIComposerContext,
+  setPendingAIComposerContext,
 }: TargetEditorProps): JSX.Element {
   const [showDropIndicatorOnElementID, setShowDropIndicatorOnElementID] =
     useState<string | null>(null);
@@ -201,6 +226,14 @@ function TargetEditor({
           selectedBlocks={selectedBlocks}
           onUpdateHTML={onUpdateHTML}
           onEditorReady={handleEditorReady}
+          handleAddingBlockToAIContext={(block, index, toolType) =>
+            handleAddingBlockToAIContext(
+              block,
+              index,
+              toolType,
+              ContextSourceType.TARGET,
+            )
+          }
         />
       </div>
       <div
@@ -215,6 +248,8 @@ function TargetEditor({
             onRemoveSelectedBlocks={() => setSelectedBlocks([])}
             onAddBlocks={onAddBlock}
             editor={editor}
+            pendingAIComposerContext={pendingAIComposerContext}
+            setPendingAIComposerContext={setPendingAIComposerContext}
           />
         )}
       </div>

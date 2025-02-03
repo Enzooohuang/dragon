@@ -11,16 +11,29 @@ import {
 import { CustomElement } from '../types/slate';
 import '../styles/SourceEditor.css';
 import uploadIcon from '../assets/uploadfile.svg';
+import { AIToolType } from '../enums/AIToolType';
+import { ContextSourceType } from '../enums/ContextSourceType';
 
 interface QAEditorProps {
   blocks: BlockInfo[];
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
-  handleAddingBlockToAIContext: (block: BlockInfo, index: number) => void;
-  setPendingAIContext: (
-    block: { block: BlockInfo; index: number } | undefined,
+  handleAddingBlockToAIContext: (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+    source: ContextSourceType,
   ) => void;
-  pendingAIContext?: { block: BlockInfo; index: number };
+  setPendingAIChatbotContext: (
+    block:
+      | { block: BlockInfo; index: number; source: ContextSourceType }
+      | undefined,
+  ) => void;
+  pendingAIChatbotContext?: {
+    block: BlockInfo;
+    index: number;
+    source: ContextSourceType;
+  };
 }
 
 interface DroppedBlock {
@@ -34,8 +47,8 @@ function QAEditor({
   onUpdateBlocks,
   mode,
   handleAddingBlockToAIContext,
-  setPendingAIContext,
-  pendingAIContext,
+  setPendingAIChatbotContext,
+  pendingAIChatbotContext,
 }: QAEditorProps): JSX.Element {
   const [message, setMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -84,7 +97,6 @@ function QAEditor({
     setDroppedBlocksMap((prev) => {
       const newMap = new Map(prev);
       (blockData as any[])?.forEach((data, index) => {
-        console.log(data);
         let sourceName = '';
         if (data.sourceEditor === 'source') {
           sourceName =
@@ -110,7 +122,7 @@ function QAEditor({
       newMap.delete(blockId);
       return newMap;
     });
-    setPendingAIContext(undefined);
+    setPendingAIChatbotContext(undefined);
   };
 
   const handleSend = async () => {
@@ -153,22 +165,27 @@ function QAEditor({
   };
 
   useEffect(() => {
-    if (pendingAIContext) {
+    if (pendingAIChatbotContext) {
+      let sourceName = '';
+      if (pendingAIChatbotContext.source === ContextSourceType.SOURCE) {
+        sourceName = pendingAIChatbotContext.block.filename;
+      } else if (pendingAIChatbotContext.source === ContextSourceType.TARGET) {
+        sourceName = 'Target';
+      } else if (pendingAIChatbotContext.source === ContextSourceType.CHATBOT) {
+        sourceName = 'Chat';
+      }
       setDroppedBlocksMap((prev) => {
         const newMap = new Map(prev);
-        newMap.set(pendingAIContext.block.id, {
-          block: pendingAIContext.block,
-          index: pendingAIContext.index + 1,
-          sourceName:
-            pendingAIContext.block.filename === ''
-              ? 'Chat'
-              : pendingAIContext.block.filename,
+        newMap.set(pendingAIChatbotContext.block.id, {
+          block: pendingAIChatbotContext.block,
+          index: pendingAIChatbotContext.index,
+          sourceName: sourceName,
         });
         return newMap;
       });
-      setPendingAIContext(undefined);
+      setPendingAIChatbotContext(undefined);
     }
-  }, [pendingAIContext, setPendingAIContext]);
+  }, [pendingAIChatbotContext, setPendingAIChatbotContext]);
 
   return (
     <div
@@ -185,7 +202,14 @@ function QAEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
-          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
+          handleAddingBlockToAIContext={(block, index, toolType) =>
+            handleAddingBlockToAIContext(
+              block,
+              index,
+              toolType,
+              ContextSourceType.CHATBOT,
+            )
+          }
         />
       </div>
       <div className="flex-shrink-0 b-10">

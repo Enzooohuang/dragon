@@ -5,6 +5,8 @@ import { Editables } from './editor/Editables';
 import { CustomElement } from '../types/slate';
 import axios from 'axios';
 import { parseMarkdown } from '../utils/markdownParser';
+import { AIToolType } from '../enums/AIToolType';
+import { ContextSourceType } from '../enums/ContextSourceType';
 
 interface PDFResponse {
   [key: string]: any;
@@ -14,7 +16,12 @@ interface SourceEditorProps {
   blocks: BlockInfo[];
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
-  handleAddingBlockToAIContext: (block: BlockInfo, index: number) => void;
+  handleAddingBlockToAIContext: (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+    source: ContextSourceType,
+  ) => void;
 }
 
 function SourceEditor({
@@ -92,7 +99,14 @@ function SourceEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
-          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
+          handleAddingBlockToAIContext={(block, index, toolType) =>
+            handleAddingBlockToAIContext(
+              block,
+              index,
+              toolType,
+              ContextSourceType.SOURCE,
+            )
+          }
         />
       </div>
       <div

@@ -12,8 +12,10 @@ import {
   RiH2,
   RiH3,
   RiRobot2Line,
+  RiEditLine,
 } from 'react-icons/ri';
 import { TbMathFunction } from 'react-icons/tb';
+import { AIToolType } from '../enums/AIToolType';
 
 interface BlockOptionsPanelProps {
   index: number;
@@ -21,7 +23,11 @@ interface BlockOptionsPanelProps {
   block: BlockInfo;
   onAddBlock: (e: MouseEvent) => void;
   onStyleChange: (newFormat: BlockFormat) => void;
-  onAddingBlockToAIContext?: (block: BlockInfo, index: number) => void;
+  onAddingBlockToAIContext?: (
+    block: BlockInfo,
+    index: number,
+    toolType: AIToolType,
+  ) => void;
 }
 
 interface Option {
@@ -39,25 +45,53 @@ function BlockOptionsPanel({
   onStyleChange,
   onAddingBlockToAIContext,
 }: BlockOptionsPanelProps): JSX.Element {
-  const [options, setOptions] = useState<Option[]>([]);
+  const [commandOptions, setCommandOptions] = useState<Option[]>([]);
+  const [formatOptions, setFormatOptions] = useState<Option[]>([]);
 
   const iconClasses = 'w-4 h-4 text-gray-400';
 
   useEffect(() => {
-    let newOptions: Option[] = [];
+    let commandOptions: Option[] = [];
+    let formatOptions: Option[] = [];
 
-    if (!editable) {
-      newOptions.push({
-        label: 'Ask AI',
-        icon: <RiRobot2Line className={iconClasses} />,
+    commandOptions.push({
+      label: 'Ask AI Chatbot',
+      icon: <RiRobot2Line className={iconClasses} />,
+      onClick: (e: MouseEvent) => {
+        e.stopPropagation();
+        onAddingBlockToAIContext?.(
+          block,
+          editable ? index : index + 1,
+          AIToolType.CHATBOT,
+        );
+      },
+    });
+
+    commandOptions.push({
+      label: 'Add to AI Composer',
+      icon: <RiEditLine className={iconClasses} />,
+      onClick: (e: MouseEvent) => {
+        e.stopPropagation();
+        onAddingBlockToAIContext?.(
+          block,
+          editable ? index : index + 1,
+          AIToolType.COMPOSER,
+        );
+      },
+    });
+
+    if (editable) {
+      commandOptions.push({
+        label: 'Add a new block',
+        icon: <RiAddCircleLine className={iconClasses} />,
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
-          onAddingBlockToAIContext?.(block, index);
+          onAddBlock(e);
         },
       });
-    } else {
+
       if (block.type === BlockType.IMAGE) {
-        newOptions.push({
+        formatOptions.push({
           label: 'Change image',
           icon: <RiImage2Line className={iconClasses} />,
           onClick: (e: MouseEvent) => {
@@ -66,7 +100,7 @@ function BlockOptionsPanel({
           },
         });
       } else if (block.type === BlockType.FORMULA) {
-        newOptions.push({
+        formatOptions.push({
           label: 'Change equation',
           icon: <TbMathFunction className={iconClasses} />,
           onClick: (e: MouseEvent) => {
@@ -75,7 +109,7 @@ function BlockOptionsPanel({
           },
         });
       } else if (block.type === BlockType.CODE) {
-        newOptions.push({
+        formatOptions.push({
           label: 'Change code',
           icon: <RiCodeSSlashLine className={iconClasses} />,
           onClick: (e: MouseEvent) => {
@@ -84,7 +118,7 @@ function BlockOptionsPanel({
           },
         });
       } else {
-        newOptions = [
+        formatOptions = [
           {
             label: 'Heading 1',
             type: BlockType.H1,
@@ -160,7 +194,8 @@ function BlockOptionsPanel({
         ];
       }
     }
-    setOptions(newOptions);
+    setCommandOptions(commandOptions);
+    setFormatOptions(formatOptions);
   }, [
     onAddBlock,
     onStyleChange,
@@ -179,20 +214,20 @@ function BlockOptionsPanel({
 
   return (
     <div className="absolute top-0 left-10 z-50 w-48 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-      {editable && (
+      {commandOptions.map((option, index) => (
         <button
-          className={panelOptionClasses}
-          onMouseDown={(e: MouseEvent) => {
-            e.stopPropagation();
-            onAddBlock(e);
-          }}
+          key={index}
+          className={`${panelOptionClasses} ${
+            option.type === block.type ? activeOptionClasses : ''
+          }`}
+          onMouseDown={option.onClick}
         >
-          <RiAddCircleLine className={iconClasses} />
-          Add a new block
+          {option.icon}
+          {option.label}
         </button>
-      )}
+      ))}
       <div className={`${editable ? 'border-t border-gray-200' : ''}`}>
-        {options.map((option, index) => (
+        {formatOptions.map((option, index) => (
           <button
             key={index}
             className={`${panelOptionClasses} ${
