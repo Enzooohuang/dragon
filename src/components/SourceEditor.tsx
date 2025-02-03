@@ -14,12 +14,14 @@ interface SourceEditorProps {
   blocks: BlockInfo[];
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
+  handleAddingBlockToAIContext: (block: BlockInfo, index: number) => void;
 }
 
 function SourceEditor({
   blocks,
   onUpdateBlocks,
   mode,
+  handleAddingBlockToAIContext,
 }: SourceEditorProps): JSX.Element {
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -90,6 +92,7 @@ function SourceEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
+          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
         />
       </div>
       <div

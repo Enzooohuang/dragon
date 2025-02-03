@@ -46,6 +46,11 @@ function Workspace(): JSX.Element {
   const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
   const [isLeftSideHidden, setIsLeftSideHidden] = useState<boolean>(false);
+  const [pendingAIContext, setPendingAIContext] = useState<{
+    block: BlockInfo;
+    index: number;
+  }>();
+
   useScrollable(workspaceRef);
 
   useEffect(() => {
@@ -166,6 +171,12 @@ function Workspace(): JSX.Element {
     setIsLeftSideHidden(!isLeftSideHidden);
   };
 
+  const handleAddingBlockToAIContext = (block: BlockInfo, index: number) => {
+    console.log('handleAddingBlockToAIContext', block, index);
+    setPendingAIContext({ block, index });
+    setMode('chat');
+  };
+
   return (
     <div className="App" ref={workspaceRef}>
       <div className={`editor-container ${isLeftSideHidden ? 'hidden' : ''}`}>
@@ -261,11 +272,15 @@ function Workspace(): JSX.Element {
           blocks={sourceBlocksMap.input}
           onUpdateBlocks={handleUpdateSourceBlocks}
           mode={mode}
+          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
         />
         <QAEditor
           blocks={sourceBlocksMap.chat}
           onUpdateBlocks={handleUpdateQABlocks}
           mode={mode}
+          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
+          pendingAIContext={pendingAIContext}
+          setPendingAIContext={setPendingAIContext}
         />
       </div>
       {!isLeftSideHidden && <Divider />}

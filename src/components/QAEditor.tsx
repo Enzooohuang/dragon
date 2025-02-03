@@ -1,27 +1,118 @@
-import React, { useState } from 'react';
+import React, { useState, DragEvent, useEffect } from 'react';
 import ChatBar from './ChatBar';
 import axios from 'axios';
 import { Editables } from './editor/Editables';
 import { BlockInfo } from '../classes/BlockInfo';
 import { StatusType } from '../enums/StatusType';
-import { parseAIResponseToBlocks } from '../utils/blockInfoUtils';
+import {
+  parseDataToElements,
+  parseAIResponseToBlocks,
+} from '../utils/blockInfoUtils';
 import { CustomElement } from '../types/slate';
 import '../styles/SourceEditor.css';
+import uploadIcon from '../assets/uploadfile.svg';
 
 interface QAEditorProps {
   blocks: BlockInfo[];
   onUpdateBlocks: (blocks: BlockInfo[]) => void;
   mode: 'input' | 'chat';
+  handleAddingBlockToAIContext: (block: BlockInfo, index: number) => void;
+  setPendingAIContext: (
+    block: { block: BlockInfo; index: number } | undefined,
+  ) => void;
+  pendingAIContext?: { block: BlockInfo; index: number };
+}
+
+interface DroppedBlock {
+  block: BlockInfo;
+  index: number;
+  sourceName: string;
 }
 
 function QAEditor({
   blocks,
   onUpdateBlocks,
   mode,
+  handleAddingBlockToAIContext,
+  setPendingAIContext,
+  pendingAIContext,
 }: QAEditorProps): JSX.Element {
   const [message, setMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
+  const [droppedBlocksMap, setDroppedBlocksMap] = useState<
+    Map<string, DroppedBlock>
+  >(new Map());
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.classList.add(
+      'outline',
+      'outline-4',
+      'outline-blue-400',
+      'bg-blue-50',
+    );
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    target.classList.remove(
+      'outline',
+      'outline-4',
+      'outline-blue-400',
+      'bg-blue-50',
+    );
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.classList.remove(
+      'outline',
+      'outline-4',
+      'outline-blue-400',
+      'bg-blue-50',
+    );
+
+    const blockData = JSON.parse(e.dataTransfer.getData('application/json'));
+    const newElements = parseDataToElements(blockData, true);
+    const blocks = newElements.map(
+      (element) => (element as CustomElement).block,
+    );
+
+    setDroppedBlocksMap((prev) => {
+      const newMap = new Map(prev);
+      (blockData as any[])?.forEach((data, index) => {
+        console.log(data);
+        let sourceName = '';
+        if (data.sourceEditor === 'source') {
+          sourceName =
+            blocks[index].filename === '' ? 'Chat' : blocks[index].filename;
+        } else if (data.sourceEditor === 'target') {
+          sourceName = 'Target';
+        }
+        const blockInfo = {
+          block: blocks[index],
+          index:
+            data.sourceEditor === 'source' ? data.path[0] + 1 : data.path[0],
+          sourceName: sourceName,
+        };
+        newMap.set(blocks[index].id, blockInfo);
+      });
+      return newMap;
+    });
+  };
+
+  const onRemoveBlock = (blockId: string) => {
+    setDroppedBlocksMap((prev) => {
+      const newMap = new Map(prev);
+      newMap.delete(blockId);
+      return newMap;
+    });
+    setPendingAIContext(undefined);
+  };
+
   const handleSend = async () => {
     if (!message.trim()) return;
 
@@ -61,6 +152,24 @@ function QAEditor({
     setMessage(newMessage);
   };
 
+  useEffect(() => {
+    if (pendingAIContext) {
+      setDroppedBlocksMap((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(pendingAIContext.block.id, {
+          block: pendingAIContext.block,
+          index: pendingAIContext.index + 1,
+          sourceName:
+            pendingAIContext.block.filename === ''
+              ? 'Chat'
+              : pendingAIContext.block.filename,
+        });
+        return newMap;
+      });
+      setPendingAIContext(undefined);
+    }
+  }, [pendingAIContext, setPendingAIContext]);
+
   return (
     <div
       className={`${
@@ -76,16 +185,47 @@ function QAEditor({
           editorId="source"
           selectedBlocks={selectedBlocks}
           onSelectionChange={setSelectedBlocks}
+          handleAddingBlockToAIContext={handleAddingBlockToAIContext}
         />
       </div>
-      <div className="flex-shrink-0 p-2 pl-3 pr-3 pb-4 b-10">
-        <ChatBar
-          message={message}
-          isLoading={isLoading}
-          onMessageChange={handleMessageChange}
-          onSend={handleSend}
-          placeholder="Ask AI anything you want!"
-        />
+      <div className="flex-shrink-0 b-10">
+        <div
+          className="p-2 pl-3 pr-3 pb-4"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {droppedBlocksMap.size > 0 && (
+            <div className="flex flex-nowrap gap-2 p-2 overflow-x-auto border-dashed border-l-2 border-r-2 border-t-2 border-gray-300 rounded-t-lg">
+              {droppedBlocksMap.size > 0 &&
+                Array.from(droppedBlocksMap.values()).map((blockInfo) => (
+                  <div
+                    key={blockInfo.block.id}
+                    className="flex items-center gap-2 px-2 py-1 bg-gray-50 rounded-lg text-sm flex-shrink-0"
+                  >
+                    <img src={uploadIcon} alt="upload" className="w-3 h-3" />
+                    <span>
+                      {blockInfo.sourceName} - Block {blockInfo.index}
+                    </span>
+                    <button
+                      className="ml-1 text-gray-400 hover:text-gray-600"
+                      onClick={() => onRemoveBlock(blockInfo.block.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          <ChatBar
+            message={message}
+            isLoading={isLoading}
+            onMessageChange={handleMessageChange}
+            onSend={handleSend}
+            placeholder="Ask AI anything you want!"
+          />
+        </div>
       </div>
     </div>
   );

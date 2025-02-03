@@ -55,6 +55,7 @@ interface EditablesProps {
   setAction?: (action: Action | null) => void;
   onUpdateHTML?: (html: string) => void;
   onEditorReady?: (editor: SlateEditor) => void;
+  handleAddingBlockToAIContext?: (block: BlockInfo, index: number) => void;
 }
 
 export const Editables = ({
@@ -69,6 +70,7 @@ export const Editables = ({
   setAction,
   onUpdateHTML,
   onEditorReady,
+  handleAddingBlockToAIContext,
 }: EditablesProps): JSX.Element => {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
   const [value, setValue] = useState<Descendant[]>(() =>
@@ -208,6 +210,11 @@ export const Editables = ({
           setOpenPanelIndex(null);
         };
 
+        const onAddingBlockToAIContext = (block: BlockInfo, index: number) => {
+          handleAddingBlockToAIContext?.(block, index);
+          setOpenPanelIndex(null);
+        };
+
         return (
           <Suspense fallback={<Skeleton width={'100%'} height={24} />}>
             <div className="element-container pb-1" id={element.block.id}>
@@ -252,10 +259,9 @@ export const Editables = ({
                         contentEditable={false}
                         suppressContentEditableWarning
                         onClick={() => {
-                          element.editable &&
-                            setOpenPanelIndex((prev) =>
-                              prev === element.index ? null : element.index,
-                            );
+                          setOpenPanelIndex((prev) =>
+                            prev === element.index ? null : element.index,
+                          );
                         }}
                         className={`drag-handle text-gray-300 hover:text-gray-800 transition-all duration-200 cursor-grab text-xl opacity-100 select-none`}
                       >
@@ -264,11 +270,14 @@ export const Editables = ({
                       {/* Add BlockOptionsPanel */}
                       {openPanelIndex === element.index && (
                         <BlockOptionsPanel
+                          index={element.index}
+                          editable={editable}
                           block={element.block}
                           onAddBlock={handleAddBlock}
                           onStyleChange={(format) =>
                             handleStyleChange(editor, format)
                           }
+                          onAddingBlockToAIContext={onAddingBlockToAIContext}
                         />
                       )}
                     </div>
@@ -285,11 +294,13 @@ export const Editables = ({
       }
     },
     [
+      editable,
       selectedBlocks,
       openPanelIndex,
       editor,
       handleDragStart,
       handleDragHandleStart,
+      handleAddingBlockToAIContext,
     ],
   );
 
