@@ -55,7 +55,7 @@ function BlockOptionsPanel({
     let formatOptions: Option[] = [];
 
     commandOptions.push({
-      label: 'Ask AI Chatbot',
+      label: 'Ask in AI Chat',
       icon: <RiRobot2Line className={iconClasses} />,
       onClick: (e: MouseEvent) => {
         e.stopPropagation();

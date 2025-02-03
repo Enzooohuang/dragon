@@ -1,4 +1,4 @@
-import React, { useState, DragEvent, useEffect } from 'react';
+import React, { useState, DragEvent, useEffect, useRef } from 'react';
 import uploadIcon from '../assets/uploadfile.svg';
 import editIcon from '../assets/editing.svg';
 import { BlockType } from '../enums/BlockType';
@@ -56,6 +56,7 @@ function ChatBox({
   >(new Map());
   const [message, setMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const editableRef = useRef<HTMLDivElement>(null);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -108,6 +109,12 @@ function ChatBox({
       });
       return newMap;
     });
+
+    setTimeout(() => {
+      if (editableRef.current) {
+        editableRef.current.focus();
+      }
+    }, 0);
   };
 
   useEffect(() => {
@@ -133,6 +140,12 @@ function ChatBox({
         return newMap;
       });
       setPendingAIComposerContext(undefined);
+
+      setTimeout(() => {
+        if (editableRef.current) {
+          editableRef.current.focus();
+        }
+      }, 0);
     }
   }, [pendingAIComposerContext, setPendingAIComposerContext]);
 
@@ -330,6 +343,7 @@ function ChatBox({
             onSendMessage();
           }}
           placeholder="Want some help? Try drag blocks here for context!"
+          editableRef={editableRef}
         />
       </div>
     </div>

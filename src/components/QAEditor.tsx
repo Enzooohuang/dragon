@@ -1,4 +1,4 @@
-import React, { useState, DragEvent, useEffect } from 'react';
+import React, { useState, DragEvent, useEffect, useRef } from 'react';
 import ChatBar from './ChatBar';
 import axios from 'axios';
 import { Editables } from './editor/Editables';
@@ -56,6 +56,7 @@ function QAEditor({
   const [droppedBlocksMap, setDroppedBlocksMap] = useState<
     Map<string, DroppedBlock>
   >(new Map());
+  const editableRef = useRef<HTMLDivElement>(null);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -114,6 +115,12 @@ function QAEditor({
       });
       return newMap;
     });
+
+    setTimeout(() => {
+      if (editableRef.current) {
+        editableRef.current.focus();
+      }
+    }, 0);
   };
 
   const onRemoveBlock = (blockId: string) => {
@@ -184,6 +191,11 @@ function QAEditor({
         return newMap;
       });
       setPendingAIChatbotContext(undefined);
+      setTimeout(() => {
+        if (editableRef.current) {
+          editableRef.current.focus();
+        }
+      }, 0);
     }
   }, [pendingAIChatbotContext, setPendingAIChatbotContext]);
 
@@ -248,6 +260,7 @@ function QAEditor({
             onMessageChange={handleMessageChange}
             onSend={handleSend}
             placeholder="Ask AI anything you want!"
+            editableRef={editableRef}
           />
         </div>
       </div>

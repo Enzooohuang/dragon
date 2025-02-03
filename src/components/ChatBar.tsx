@@ -9,6 +9,7 @@ interface ChatBarProps {
   onSend: () => void;
   placeholder: string;
   showModelSelector?: boolean;
+  editableRef?: React.RefObject<HTMLDivElement>;
 }
 
 function ChatBar({
@@ -18,8 +19,10 @@ function ChatBar({
   onSend,
   placeholder,
   showModelSelector = true,
+  editableRef: externalRef,
 }: ChatBarProps): JSX.Element {
-  const editableRef = useRef<HTMLDivElement>(null);
+  const internalRef = useRef<HTMLDivElement>(null);
+  const editableRef = externalRef || internalRef;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
