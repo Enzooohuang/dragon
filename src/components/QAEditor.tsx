@@ -2,7 +2,7 @@ import React, { useState, DragEvent, useEffect, useRef } from 'react';
 import ChatBar from './ChatBar';
 import axios from 'axios';
 import { Editables } from './editor/Editables';
-import { BlockInfo } from '../classes/BlockInfo';
+import { BlockInfo, ImageBlockInfo } from '../classes/BlockInfo';
 import { StatusType } from '../enums/StatusType';
 import {
   parseDataToElements,
@@ -13,6 +13,7 @@ import '../styles/SourceEditor.css';
 import uploadIcon from '../assets/uploadfile.svg';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
+import { BlockType } from '../enums/BlockType';
 
 interface QAEditorProps {
   blocks: BlockInfo[];
@@ -131,19 +132,41 @@ function QAEditor({
   const handleSend = async () => {
     if (!message.trim()) return;
 
+    let questionMessage = '# Q: ' + message;
+    if (droppedBlocksMap.size === 1) {
+      questionMessage += ` (with 1 context block)`;
+    } else if (droppedBlocksMap.size > 1) {
+      questionMessage += ` (with ${droppedBlocksMap.size} context blocks)`;
+    }
     const questionBlocks = parseAIResponseToBlocks(
-      '# Q: ' + message,
+      questionMessage,
       StatusType.ACCEPTED,
       false,
     );
     onUpdateBlocks([...blocks, ...questionBlocks]);
+
+    const messageData = {
+      message: message,
+      contextBlocks: Array.from(droppedBlocksMap.values()).map((blockInfo) => ({
+        content: blockInfo.block.block.children
+          .map((child) => child.text)
+          .join(''),
+        image:
+          blockInfo.block.type === BlockType.IMAGE
+            ? (blockInfo.block as ImageBlockInfo).image
+            : '',
+        type: blockInfo.block.type,
+        index: blockInfo.index,
+        source: blockInfo.sourceName,
+      })),
+    };
 
     setIsLoading(true);
     try {
       const response = await axios.post(
         'http://127.0.0.1:8000/api/get-chat-response/',
         {
-          message: message,
+          message: messageData,
         },
       );
 
@@ -160,6 +183,7 @@ function QAEditor({
       console.error('Failed to get answer:', error);
     } finally {
       setIsLoading(false);
+      setDroppedBlocksMap(new Map());
     }
   };
 

@@ -95,13 +95,19 @@ function ChatBox({
 
     setDroppedBlocksMap((prev) => {
       const newMap = new Map(prev);
+      let sourceName = '';
       (blockData as any[])?.forEach((data, index) => {
+        if (data.sourceEditor === 'source') {
+          sourceName =
+            blocks[index].filename === '' ? 'Chat' : blocks[index].filename;
+        } else if (data.sourceEditor === 'target') {
+          sourceName = 'Target';
+        }
         const blockInfo = {
           block: blocks[index],
           index:
             data.sourceEditor === 'source' ? data.path[0] + 1 : data.path[0],
-          sourceName:
-            data.sourceEditor === 'source' ? blocks[index].filename : 'Target',
+          sourceName: sourceName,
         };
         newMap.set(blocks[index].id, blockInfo);
       });

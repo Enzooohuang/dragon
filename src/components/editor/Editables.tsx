@@ -222,6 +222,7 @@ export const Editables = ({
               [editor.children[index]] as CustomElement[],
               toolType,
             );
+            setOpenPanelIndex(null);
             return;
           }
 

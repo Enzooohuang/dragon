@@ -51,7 +51,7 @@ function ChatBar({
       />
       {showModelSelector && !isLoading && (
         <select className="px-2 py-1 rounded-lg text-sm bg-transparent border-none outline-none focus:outline-none focus:ring-0 cursor-pointer">
-          <option value="gpt-4">ChatGPT-4</option>
+          <option value="gpt-4">ChatGPT-4o</option>
           <option value="gpt-3.5">ChatGPT-3.5</option>
           <option value="claude-3.5">Claude-3.5</option>
         </select>
