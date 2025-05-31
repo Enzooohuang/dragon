@@ -8,7 +8,7 @@ interface PDFResponse {
   [key: string]: any;
 }
 
-const LandingPage = () => {
+const LandingPage = (): JSX.Element => {
   const navigate = useNavigate();
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
@@ -55,9 +55,7 @@ const LandingPage = () => {
           <div className="flex gap-4">
             <button
               type="button"
-              onClick={() => {
-                /* Add login handler */
-              }}
+              onClick={() => navigate('/login')}
               className="
                 px-4 py-2 text-black font-medium
                 border border-black rounded-lg
@@ -69,9 +67,7 @@ const LandingPage = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                /* Add signup handler */
-              }}
+              onClick={() => navigate('/signup')}
               className="
                 px-4 py-2 text-white font-medium
                 bg-black rounded-lg

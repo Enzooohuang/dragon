@@ -1,15 +1,20 @@
 import { Routes, Route } from 'react-router-dom';
 import App from './App';
-import LandingPage from './landingPage/LandingPage';
 import Workspace from './components/Workspace';
+import { AuthProvider } from './AuthContext';
+import LoginPage from './authPages/LoginPage';
+import SignupPage from './authPages/SignupPage';
 
 function AppRouter(): JSX.Element {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/app" element={<App />} />
-      <Route path="/workspace" element={<Workspace />} />
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<App />} />
+        <Route path="/workspace" element={<Workspace />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+      </Routes>
+    </AuthProvider>
   );
 }
 

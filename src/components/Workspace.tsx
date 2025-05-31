@@ -21,6 +21,8 @@ import html2pdf, { Html2PdfOptions } from 'html2pdf.js';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
 import { CustomElement } from '../types/slate';
+import { useAuth } from '../AuthContext';
+
 const BREAKPOINT_WIDTH = 1350;
 
 interface SourceBlocksMap {
@@ -29,6 +31,7 @@ interface SourceBlocksMap {
 }
 
 function Workspace(): JSX.Element {
+  const { status, user, checkAuth } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sourceBlocksMap, setSourceBlocksMap] = useState<SourceBlocksMap>({
@@ -140,43 +143,44 @@ function Workspace(): JSX.Element {
   };
 
   const handleExportPDF = async (): Promise<void> => {
-    if (rightBlocks.length === 0) {
-      setShowExportDropdown(false);
-      return;
-    }
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    tempDiv.style.padding = '20px';
-    document.body.appendChild(tempDiv);
+    console.log(status);
+    // if (rightBlocks.length === 0) {
+    //   setShowExportDropdown(false);
+    //   return;
+    // }
+    // const tempDiv = document.createElement('div');
+    // tempDiv.innerHTML = html;
+    // tempDiv.style.padding = '20px';
+    // document.body.appendChild(tempDiv);
 
-    const opt: Html2PdfOptions = {
-      margin: 0.5,
-      filename: `${rightBlocks[0].block.children[0].text}.pdf`,
-      image: {
-        type: 'jpeg',
-        quality: 1.0,
-      },
-      html2canvas: {
-        scale: 4,
-        useCORS: true,
-        letterRendering: true,
-        scrollY: -window.scrollY,
-      },
-      jsPDF: {
-        unit: 'in',
-        format: 'letter',
-        orientation: 'portrait' as 'portrait' | 'landscape',
-      },
-    };
+    // const opt: Html2PdfOptions = {
+    //   margin: 0.5,
+    //   filename: `${rightBlocks[0].block.children[0].text}.pdf`,
+    //   image: {
+    //     type: 'jpeg',
+    //     quality: 1.0,
+    //   },
+    //   html2canvas: {
+    //     scale: 4,
+    //     useCORS: true,
+    //     letterRendering: true,
+    //     scrollY: -window.scrollY,
+    //   },
+    //   jsPDF: {
+    //     unit: 'in',
+    //     format: 'letter',
+    //     orientation: 'portrait' as 'portrait' | 'landscape',
+    //   },
+    // };
 
-    try {
-      await html2pdf().set(opt).from(tempDiv).save();
-    } catch (error) {
-      console.error('Failed to generate PDF:', error);
-    } finally {
-      document.body.removeChild(tempDiv);
-      setShowExportDropdown(false);
-    }
+    // try {
+    //   await html2pdf().set(opt).from(tempDiv).save();
+    // } catch (error) {
+    //   console.error('Failed to generate PDF:', error);
+    // } finally {
+    //   document.body.removeChild(tempDiv);
+    //   setShowExportDropdown(false);
+    // }
   };
 
   const toggleLeftSide = () => {
@@ -351,7 +355,7 @@ function Workspace(): JSX.Element {
                     </button>
                     <button
                       className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                      onClick={() => {}}
+                      onClick={handleExportPDF}
                     >
                       Export as PDF
                     </button>

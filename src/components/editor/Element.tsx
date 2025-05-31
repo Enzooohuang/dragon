@@ -55,7 +55,9 @@ const Element = ({
       break;
     case BlockType.H3:
       block = (
-        <h3 className={`text-lg font-bold ${getStatusStyles()}`}>{children}</h3>
+        <h3 className={`text-md font-bold text-gray-800 ${getStatusStyles()}`}>
+          {children}
+        </h3>
       );
       break;
     case BlockType.BULLET:
