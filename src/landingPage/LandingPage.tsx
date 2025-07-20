@@ -1,6 +1,8 @@
 import logo from '../assets/logo.svg';
 import { useNavigate } from 'react-router-dom';
-import { useState, ChangeEvent } from 'react';
+import { useState, ChangeEvent, useEffect } from 'react';
+import { useAuth } from '../AuthContext';
+import { AuthStatusType } from '../enums/AuthStatusType';
 
 import axios from 'axios';
 
@@ -10,7 +12,22 @@ interface PDFResponse {
 
 const LandingPage = (): JSX.Element => {
   const navigate = useNavigate();
+  const { status, user, logout } = useAuth();
   const [isUploading, setIsUploading] = useState<boolean>(false);
+
+  // useEffect(() => {
+  //   if (status === AuthStatusType.AUTHENTICATED) {
+  //     navigate('/workspace');
+  //   }
+  // }, [status, navigate]);
+
+  if (status === AuthStatusType.CHECKING) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg">Loading...</div>
+      </div>
+    );
+  }
 
   const handleFileUpload = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -44,6 +61,14 @@ const LandingPage = (): JSX.Element => {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <header className="p-4 bg-white shadow-md">
@@ -53,30 +78,52 @@ const LandingPage = (): JSX.Element => {
           </div>
 
           <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="
-                px-4 py-2 text-black font-medium
-                border border-black rounded-lg
-                transition-all duration-200 ease-in-out
-                hover:bg-gray-50
-              "
-            >
-              Log in
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/signup')}
-              className="
-                px-4 py-2 text-white font-medium
-                bg-black rounded-lg
-                transition-all duration-200 ease-in-out
-                hover:bg-gray-800
-              "
-            >
-              Sign up
-            </button>
+            {status === AuthStatusType.AUTHENTICATED && user ? (
+              <>
+                <span className="px-4 py-2 text-gray-600 font-medium">
+                  Welcome, {user.username || user.email}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="
+                    px-4 py-2 text-black font-medium
+                    border border-black rounded-lg
+                    transition-all duration-200 ease-in-out
+                    hover:bg-gray-50
+                  "
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="
+                    px-4 py-2 text-black font-medium
+                    border border-black rounded-lg
+                    transition-all duration-200 ease-in-out
+                    hover:bg-gray-50
+                  "
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/signup')}
+                  className="
+                    px-4 py-2 text-white font-medium
+                    bg-black rounded-lg
+                    transition-all duration-200 ease-in-out
+                    hover:bg-gray-800
+                  "
+                >
+                  Sign up
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>

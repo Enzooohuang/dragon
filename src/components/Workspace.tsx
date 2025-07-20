@@ -31,7 +31,7 @@ interface SourceBlocksMap {
 }
 
 function Workspace(): JSX.Element {
-  const { status, user, checkAuth } = useAuth();
+  const { status, user, checkAuth, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sourceBlocksMap, setSourceBlocksMap] = useState<SourceBlocksMap>({
@@ -185,6 +185,15 @@ function Workspace(): JSX.Element {
 
   const toggleLeftSide = () => {
     setIsLeftSideHidden(!isLeftSideHidden);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
   };
 
   const handleAddingBlockToAIContext = (
@@ -369,6 +378,15 @@ function Workspace(): JSX.Element {
             <button className="header-action-button">
               <img src={moreIcon} alt="More" className="header-icon" />
             </button>
+            {user && (
+              <button
+                className="header-action-button"
+                onClick={handleLogout}
+                title={`Logout ${user.username || user.email}`}
+              >
+                👤
+              </button>
+            )}
           </div>
         </div>
         <TargetEditor

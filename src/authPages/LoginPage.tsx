@@ -13,7 +13,7 @@ const LoginPage = () => {
     e.preventDefault();
     try {
       await login({ email, password });
-      navigate('/workspace');
+      navigate('/');
     } catch {
       alert('Login failed');
     }

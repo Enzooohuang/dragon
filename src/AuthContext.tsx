@@ -1,13 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AuthStatusType } from './enums/AuthStatusType';
-import axios from 'axios';
 
 interface AuthContextType {
   status: AuthStatusType;
   user: any | null;
   checkAuth: () => Promise<void>;
   login: (credentials: { email: string; password: string }) => Promise<void>;
-  signup: (data: { email: string; password: string }) => Promise<void>;
+  signup: (data: {
+    email: string;
+    password: string;
+    username: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -22,10 +25,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const checkAuth = async () => {
     setStatus(AuthStatusType.CHECKING);
     try {
-      const res = await fetch('/api/auth/status');
-      if (res.ok) {
-        const userData = await res.json();
-        setUser(userData);
+      const response = await fetch(
+        'http://127.0.0.1:8000/userauth-api/check-session/',
+        {
+          method: 'GET',
+          credentials: 'include',
+        },
+      );
+      const data = await response.json();
+      if (response.ok && data.authenticated) {
+        setUser(data.user);
         setStatus(AuthStatusType.AUTHENTICATED);
       } else {
         setUser(null);
@@ -38,36 +47,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const login = async (credentials: { email: string; password: string }) => {
-    // Use axios for the login request
-    // (Make sure to import axios at the top of the file: import axios from 'axios';)
-    const res = await axios.post(
+    const response = await fetch(
       'http://127.0.0.1:8000/userauth-api/email-login/',
-      credentials,
       {
-        headers: { 'Content-Type': 'application/json' },
-        // withCredentials: true, // Uncomment if you need to send cookies
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(credentials),
       },
     );
-    if (res.status !== 200) throw new Error('Login failed');
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Login failed');
     await checkAuth();
   };
 
   const signup = async (data: {
     email: string;
     password: string;
-    name?: string;
+    username: string;
   }) => {
-    const res = await fetch('/api/auth/signup', {
+    const response = await fetch('http://127.0.0.1:8000/userauth-api/signup/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include', // CRITICAL: Include cookies
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Signup failed');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Signup failed');
     await checkAuth();
   };
 
   const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await fetch('http://127.0.0.1:8000/userauth-api/logout/', {
+      method: 'POST',
+      credentials: 'include', // CRITICAL: Include cookies
+    });
     setUser(null);
     setStatus(AuthStatusType.UNAUTHENTICATED);
   };
