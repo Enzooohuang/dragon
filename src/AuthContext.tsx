@@ -11,6 +11,7 @@ interface AuthContextType {
     password: string;
     username: string;
   }) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -91,6 +92,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setStatus(AuthStatusType.UNAUTHENTICATED);
   };
 
+  const loginWithGoogle = async () => {
+    // Redirect to Django's Google OAuth URL
+    try {
+      // Get Google auth URL
+      const response = await fetch(
+        'http://127.0.0.1:8000/userauth-api/google-auth/',
+        {
+          credentials: 'include', // Important for cookies
+        },
+      );
+      const data = await response.json();
+
+      // Redirect to Google OAuth
+      window.location.href = `http://127.0.0.1:8000${data.google_auth_url}`;
+    } catch (error) {
+      console.error('Google sign-in failed:', error);
+    }
+  };
+
   useEffect(() => {
     // check cache
     checkAuth();
@@ -98,7 +118,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   return (
     <AuthContext.Provider
-      value={{ status, user, checkAuth, login, signup, logout }}
+      value={{
+        status,
+        user,
+        checkAuth,
+        login,
+        signup,
+        loginWithGoogle,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
