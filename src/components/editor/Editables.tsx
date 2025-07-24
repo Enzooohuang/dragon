@@ -59,6 +59,7 @@ interface EditablesProps {
     blocks: CustomElement[],
     toolType: AIToolType,
   ) => void;
+  documentId?: string;
 }
 
 export const Editables = ({
@@ -74,6 +75,7 @@ export const Editables = ({
   onUpdateHTML,
   onEditorReady,
   handleAddingBlockToAIContext,
+  documentId,
 }: EditablesProps): JSX.Element => {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
   const [value, setValue] = useState<Descendant[]>(() =>
@@ -94,6 +96,32 @@ export const Editables = ({
   });
 
   const { handlePaste } = usePasteHandler(editor);
+
+  // Function to update document title when TITLE block changes
+  const updateDocumentTitle = useCallback(async (titleText: string) => {
+    if (!documentId || !titleText.trim()) return;
+    
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/api/documents/${documentId}/update-title/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: titleText.trim()
+        }),
+      });
+
+      if (!response.ok) {
+        console.error('Failed to update document title:', response.statusText);
+      } else {
+        console.log('Document title updated successfully');
+      }
+    } catch (error) {
+      console.error('Error updating document title:', error);
+    }
+  }, [documentId]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -434,6 +462,21 @@ export const Editables = ({
                 customElement.children,
               );
             });
+            
+            // Check if the first block is a TITLE block and update document title
+            if (newBlocksInfo.length > 0 && newBlocksInfo[0].type === BlockType.TITLE) {
+              const titleBlock = newBlocksInfo[0];
+              // Extract text content from the title block
+              const titleText = titleBlock.block.children
+                .map((child: any) => child.text || '')
+                .join('')
+                .trim();
+              
+              if (titleText) {
+                updateDocumentTitle(titleText);
+              }
+            }
+            
             onUpdateBlocks(newBlocksInfo);
           }
         }
@@ -441,7 +484,7 @@ export const Editables = ({
         console.error('Error in onChange:', error);
       }
     },
-    [onUpdateBlocks, value],
+    [onUpdateBlocks, value, updateDocumentTitle],
   );
 
   useEffect(() => {

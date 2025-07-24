@@ -53,7 +53,7 @@ const FileDashboard: React.FC = () => {
   }, []);
 
   const handleFileClick = (documentId: string) => {
-    navigate('/workspace', { state: { documentId } });
+    navigate(`/workspace#${documentId}`, { state: { documentId } });
   };
 
   const handleCreateNew = async () => {
@@ -67,7 +67,7 @@ const FileDashboard: React.FC = () => {
       
       if (response.ok) {
         const newDoc = await response.json();
-        navigate('/workspace', { state: { documentId: newDoc.document_id } });
+        navigate(`/workspace#${newDoc.document_id}`, { state: { documentId: newDoc.document_id } });
       } else {
         // Fallback to local creation
         navigate('/workspace');
@@ -105,7 +105,7 @@ const FileDashboard: React.FC = () => {
         if (docs.ok) {
           setDocuments(await docs.json());
         }
-        navigate('/workspace', { state: { documentId: newDoc.document_id } });
+        navigate(`/workspace#${newDoc.document_id}`, { state: { documentId: newDoc.document_id } });
         setError(null);
       } else {
         setError('Failed to store processed PDF');

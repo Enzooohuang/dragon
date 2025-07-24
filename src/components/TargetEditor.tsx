@@ -291,6 +291,7 @@ function TargetEditor({
               ContextSourceType.TARGET,
             )
           }
+          documentId={documentId}
         />
       </div>
       <div

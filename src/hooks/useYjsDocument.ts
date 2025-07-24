@@ -159,16 +159,67 @@ export function useYjsDocument(
         if (response.ok) {
           const data = await response.json();
 
-          // Apply initial state if it exists
+          // Apply initial state if it exists and is not corrupted
           if (data.state_vector && data.update_data && yjsManagerRef.current) {
-            const stateVector = new Uint8Array(
-              Array.from(atob(data.state_vector), (c) => c.charCodeAt(0)),
-            );
-            const updateData = new Uint8Array(
-              Array.from(atob(data.update_data), (c) => c.charCodeAt(0)),
-            );
+            // Skip if we know the data is likely corrupted (empty or just whitespace base64)
+            if (data.state_vector.trim() === '' || data.update_data.trim() === '' ||
+                data.state_vector === 'AA==' || data.update_data === 'AA==') {
+              console.log('Skipping empty/default state data');
+              return;
+            }
+            try {
+              // Validate base64 strings before decoding
+              if (typeof data.state_vector !== 'string' || typeof data.update_data !== 'string') {
+                throw new Error('Invalid base64 data format');
+              }
 
-            yjsManagerRef.current.loadInitialState(stateVector, updateData);
+              // More robust base64 decoding with error handling
+              let stateVector: Uint8Array;
+              let updateData: Uint8Array;
+
+              try {
+                const stateVectorStr = atob(data.state_vector);
+                stateVector = new Uint8Array(stateVectorStr.length);
+                for (let i = 0; i < stateVectorStr.length; i++) {
+                  stateVector[i] = stateVectorStr.charCodeAt(i);
+                }
+              } catch (e) {
+                throw new Error('Failed to decode state_vector: ' + e);
+              }
+
+              try {
+                const updateDataStr = atob(data.update_data);
+                updateData = new Uint8Array(updateDataStr.length);
+                for (let i = 0; i < updateDataStr.length; i++) {
+                  updateData[i] = updateDataStr.charCodeAt(i);
+                }
+              } catch (e) {
+                throw new Error('Failed to decode update_data: ' + e);
+              }
+
+              // Validate array lengths are reasonable (prevent extremely large arrays)
+              if (stateVector.length > 1000000 || updateData.length > 1000000) {
+                throw new Error('Decoded data too large, possible corruption');
+              }
+
+              yjsManagerRef.current.loadInitialState(stateVector, updateData);
+            } catch (error) {
+              console.error('Failed to decode initial state:', error);
+              setError(`Failed to load document state: ${error instanceof Error ? error.message : 'Unknown error'}`);
+              
+              // Clear corrupted state from backend to prevent future loading issues
+              fetch(`http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`, {
+                method: 'POST',
+                credentials: 'include',
+              }).catch(clearError => {
+                console.warn('Failed to clear corrupted state from backend:', clearError);
+              });
+              
+              // Clear the error after a delay to allow the user to continue
+              setTimeout(() => {
+                setError(null);
+              }, 5000);
+            }
           }
         }
       } catch (error) {

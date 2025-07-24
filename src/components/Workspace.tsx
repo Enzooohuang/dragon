@@ -83,8 +83,9 @@ function Workspace(): JSX.Element {
       setIsLoadingDocument(true);
 
       try {
-        // Check if we have a document ID from FileDashboard or URL
-        const docId = location.state?.documentId || location.state?.fileId;
+        // Check if we have a document ID from FileDashboard, URL hash, or state
+        const hashDocId = window.location.hash.slice(1); // Remove # from hash
+        const docId = location.state?.documentId || location.state?.fileId || hashDocId;
 
         if (docId) {
           // Load existing document from backend
@@ -99,6 +100,11 @@ function Workspace(): JSX.Element {
             const docInfo = await response.json();
             setDocumentInfo(docInfo);
             setDocumentId(docInfo.document_id); // Use Yjs document ID for collaboration
+
+            // Update URL hash if not already present
+            if (window.location.hash.slice(1) !== docInfo.document_id) {
+              window.history.replaceState(null, '', `${window.location.pathname}#${docInfo.document_id}`);
+            }
 
             console.log('Document info:', docInfo);
 
@@ -203,6 +209,24 @@ function Workspace(): JSX.Element {
 
     loadDocument();
   }, [location.state, user]);
+
+  // Handle direct navigation via hash URLs
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hashDocId = window.location.hash.slice(1);
+      if (hashDocId && hashDocId !== documentId) {
+        // Navigate to the document specified in hash
+        navigate('/workspace', { state: { documentId: hashDocId } });
+      }
+    };
+
+    // Listen for hash changes
+    window.addEventListener('hashchange', handleHashChange);
+    
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, [documentId, navigate]);
 
   useEffect(() => {
     const checkWidth = () => {

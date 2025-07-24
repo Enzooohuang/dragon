@@ -46,6 +46,7 @@ export class YjsDocumentManager {
       // Add any WebSocket options here
       WebSocketPolyfill: WebSocket,
       // Django Channels will handle authentication via session cookies
+      disableBc: true, // Disable broadcast channel to avoid conflicts
     });
 
     // Add connection event listeners for better debugging
@@ -60,6 +61,28 @@ export class YjsDocumentManager {
     this.wsProvider.on('connection-close', (event: any) => {
       console.warn(`Yjs WebSocket connection closed for ${documentId}:`, event);
     });
+
+    // Handle WebSocket errors that might cause "Unable to compute message"
+    // Wait for WebSocket connection to be established
+    setTimeout(() => {
+      if (this.wsProvider?.ws) {
+        this.wsProvider.ws.addEventListener('error', (event: any) => {
+          console.error(`Raw WebSocket error for ${documentId}:`, event);
+        });
+
+        this.wsProvider.ws.addEventListener('message', (event: any) => {
+          try {
+            console.log(`Raw WebSocket message for ${documentId}:`, {
+              data: event.data,
+              type: typeof event.data,
+              length: event.data?.length || 0
+            });
+          } catch (error) {
+            console.error(`Error processing WebSocket message for ${documentId}:`, error);
+          }
+        });
+      }
+    }, 100);
 
     // Setup IndexedDB for offline persistence
     if (enableOfflineStorage) {
@@ -188,10 +211,57 @@ export class YjsDocumentManager {
    */
   loadInitialState(stateVector: Uint8Array, updateData: Uint8Array): void {
     try {
+      // Validate input data
+      if (!updateData || updateData.length === 0) {
+        console.warn('Empty or invalid update data, skipping state application');
+        return;
+      }
+
+      // Additional validation for reasonable data size
+      if (updateData.length > 1000000) {
+        throw new Error('Update data too large, possible corruption');
+      }
+
+      // Validate that the data looks like valid Yjs update data
+      // Yjs updates need to be at least 20-30 bytes for meaningful content
+      if (updateData.length < 20) {
+        console.warn(`Update data too short to be valid Yjs data (${updateData.length} bytes), skipping`);
+        return;
+      }
+
+      // Check if the data contains only zeros or repeated bytes (likely corrupted)
+      const firstByte = updateData[0];
+      const isAllSame = updateData.every(byte => byte === firstByte);
+      if (isAllSame) {
+        console.warn('Update data appears corrupted (all bytes identical), skipping');
+        return;
+      }
+
+      // Log data for debugging
+      console.log('Attempting to apply Yjs update, length:', updateData.length);
+      console.log('First few bytes:', Array.from(updateData.slice(0, Math.min(10, updateData.length))));
+
+      // Try to apply the update with additional error context
       Y.applyUpdate(this.ydoc, updateData);
-      console.log('Applied initial Yjs state');
+      console.log('Applied initial Yjs state successfully');
     } catch (error) {
       console.error('Failed to apply initial Yjs state:', error);
+      console.error('Update data that caused error:', {
+        length: updateData?.length,
+        firstBytes: updateData ? Array.from(updateData.slice(0, 10)) : 'null',
+        lastBytes: updateData && updateData.length > 10 ? Array.from(updateData.slice(-5)) : 'none'
+      });
+      
+      // Clear any corrupted state and start fresh
+      this.ydoc.destroy();
+      this.ydoc = new Y.Doc();
+      this.yBlocks = this.ydoc.getArray('blocks');
+      this.yMetadata = this.ydoc.getMap('metadata');
+      
+      console.warn('Document reset due to corrupted state, starting with empty document');
+      
+      // Don't rethrow the error to prevent breaking the entire document loading
+      // Instead, the document will start with empty state
     }
   }
 
