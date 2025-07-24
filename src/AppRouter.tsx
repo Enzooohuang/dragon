@@ -4,6 +4,7 @@ import Workspace from './components/Workspace';
 import { AuthProvider } from './AuthContext';
 import LoginPage from './authPages/LoginPage';
 import SignupPage from './authPages/SignupPage';
+import YjsCollaborationDemo from './components/YjsCollaborationDemo';
 
 function AppRouter(): JSX.Element {
   return (
@@ -13,6 +14,7 @@ function AppRouter(): JSX.Element {
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/yjs-demo" element={<YjsCollaborationDemo />} />
       </Routes>
     </AuthProvider>
   );

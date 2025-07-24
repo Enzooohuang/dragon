@@ -1,0 +1,308 @@
+# BlockInfo Architecture Documentation
+
+## Overview
+
+BlockInfo is the core data structure that represents content blocks in the editor. It provides a unified interface for different types of content blocks (text, images, code, bullets) while maintaining compatibility with both local editing and real-time collaborative editing through Yjs integration.
+
+## Core Architecture
+
+### Base BlockInfo Class
+
+```typescript
+export class BlockInfo {
+  block: SlateChildrenBlock;  // Contains Slate.js editor content
+  id: string;                 // Unique identifier (auto-generated)
+  filename: string;          // Associated file name
+  type: BlockType;           // Block type (title, paragraph, etc.)
+  status: StatusType;        // Block status (accepted, pending, old)
+}
+```
+
+### Block Types
+
+The system supports various block types defined in `BlockType` enum:
+
+- `TITLE` - Document title
+- `H1`, `H2`, `H3` - Heading levels
+- `PARAGRAPH` - Regular text content
+- `LIST` - List items
+- `BULLET` - Bullet point items (with nesting levels)
+- `IMAGE` - Image blocks with base64 data
+- `CODE` - Code blocks with syntax highlighting
+- `FORMULA` - Mathematical formulas
+
+### Status Types
+
+Each block has a status from `StatusType` enum:
+
+- `ACCEPTED` - Finalized content
+- `PENDING` - Content being edited/reviewed
+- `OLD` - Previous version content
+
+## Specialized Block Classes
+
+### BulletBlockInfo
+Extends BlockInfo with hierarchical bullet point support:
+
+```typescript
+export class BulletBlockInfo extends BlockInfo {
+  level: number;  // Nesting level (0-based)
+  
+  setLevel(level: number): void;
+}
+```
+
+**Example Usage:**
+```typescript
+// Create a nested bullet point
+const bulletBlock = new BulletBlockInfo({
+  filename: "document.md",
+  type: BlockType.BULLET,
+  level: 1,  // Second-level bullet
+  block: {
+    children: [{ text: "Nested bullet point" }]
+  },
+  status: StatusType.ACCEPTED
+});
+```
+
+### ImageBlockInfo
+Handles image content with base64 encoding:
+
+```typescript
+export class ImageBlockInfo extends BlockInfo {
+  image: string;  // Base64 encoded image data
+}
+```
+
+**Example Usage:**
+```typescript
+const imageBlock = new ImageBlockInfo({
+  filename: "document.md",
+  type: BlockType.IMAGE,
+  image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  block: {
+    children: [{ text: "Image caption" }]
+  },
+  status: StatusType.ACCEPTED
+});
+```
+
+### CodeBlockInfo
+Supports syntax-highlighted code blocks:
+
+```typescript
+export class CodeBlockInfo extends BlockInfo {
+  language: string;  // Programming language identifier
+  
+  setLanguage(language: string): void;
+}
+```
+
+**Example Usage:**
+```typescript
+const codeBlock = new CodeBlockInfo({
+  filename: "document.md",
+  type: BlockType.CODE,
+  language: "javascript",
+  block: {
+    children: [{ text: "const example = 'Hello World';" }]
+  },
+  status: StatusType.PENDING
+});
+```
+
+## Yjs Integration & Real-time Collaboration
+
+### How Yjs Wrapper Works
+
+The Yjs integration provides seamless real-time collaboration while preserving the existing BlockInfo architecture. Here's how it works:
+
+#### 1. YjsDocumentManager
+Acts as a bridge between BlockInfo objects and Yjs shared types:
+
+```typescript
+class YjsDocumentManager {
+  private ydoc: Y.Doc;                    // Yjs document
+  private yBlocks: Y.Array<Y.Map<any>>;   // Shared array of blocks
+  private yMetadata: Y.Map<any>;          // Document metadata
+}
+```
+
+#### 2. Bidirectional Conversion
+
+**BlockInfo → Yjs:**
+```typescript
+// When user makes changes locally
+const blockInfoArray = [titleBlock, paragraphBlock, codeBlock];
+yjsManager.updateBlocks(blockInfoArray);
+
+// Internally converts to Yjs format:
+yBlocks.insert(0, [
+  new Y.Map([
+    ['id', titleBlock.id],
+    ['type', 'title'],
+    ['filename', 'document.md'],
+    ['status', 'accepted'],
+    ['children', [{ text: 'Document Title' }]]
+  ])
+]);
+```
+
+**Yjs → BlockInfo:**
+```typescript
+// When remote changes arrive
+yBlocks.observe(() => {
+  const blockInfoArray = convertYjsToBlockInfo();
+  onBlocksChange(blockInfoArray); // Update UI
+});
+
+// Conversion process:
+function convertYjsToBlockInfo(): BlockInfo[] {
+  return yBlocks.map(yBlock => {
+    const type = yBlock.get('type');
+    const baseProps = {
+      filename: yBlock.get('filename'),
+      type: type,
+      block: { children: yBlock.get('children') },
+      status: yBlock.get('status')
+    };
+    
+    // Create appropriate subclass based on type
+    switch (type) {
+      case BlockType.BULLET:
+        return new BulletBlockInfo({
+          ...baseProps,
+          level: yBlock.get('level')
+        });
+      case BlockType.IMAGE:
+        return new ImageBlockInfo({
+          ...baseProps,
+          image: yBlock.get('image')
+        });
+      case BlockType.CODE:
+        return new CodeBlockInfo({
+          ...baseProps,
+          language: yBlock.get('language')
+        });
+      default:
+        return new BlockInfo(baseProps);
+    }
+  });
+}
+```
+
+#### 3. Collaborative-Aware Initialization
+
+The system prevents duplicate initialization when multiple users join:
+
+```typescript
+// Only first user initializes empty document
+if (yjsDocument.isReadyForInitialization()) {
+  const titleBlock = createBlock(BlockType.TITLE);
+  const paragraphBlock = createBlock(BlockType.PARAGRAPH);
+  yjsDocument.addBlocks([titleBlock, paragraphBlock]);
+}
+```
+
+#### 4. Document ID Strategy
+
+Documents are identified using consistent naming:
+
+```typescript
+// File dashboard documents
+const docId = `file-${fileId}`;
+
+// PDF-based documents  
+const docId = `pdf-${filename.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`;
+
+// User default documents
+const docId = `user-${userId}-default`;
+```
+
+## Integration Examples
+
+### Basic Block Creation
+```typescript
+import { BlockInfo } from './classes/BlockInfo';
+import { BlockType } from './enums/BlockType';
+import { StatusType } from './enums/StatusType';
+
+// Create a paragraph block
+const paragraph = new BlockInfo({
+  filename: "my-document.md",
+  type: BlockType.PARAGRAPH,
+  block: {
+    children: [
+      { text: "This is a " },
+      { text: "bold", bold: true },
+      { text: " paragraph with formatting." }
+    ]
+  },
+  status: StatusType.ACCEPTED
+});
+```
+
+### Collaborative Document Setup
+```typescript
+import { useYjsDocument } from './hooks/useYjsDocument';
+
+// In your React component
+const { blocks, updateBlocks, addBlocks, connectionStatus } = useYjsDocument({
+  documentId: 'file-research-paper-2024',
+  enableOfflineStorage: true,
+  autoConnect: true
+});
+
+// Use blocks just like regular BlockInfo array
+const handleAddNewBlock = () => {
+  const newBlock = new BlockInfo({
+    filename: "document.md",
+    type: BlockType.PARAGRAPH,
+    block: { children: [{ text: "" }] },
+    status: StatusType.PENDING
+  });
+  
+  addBlocks([newBlock]); // Automatically syncs with collaborators
+};
+```
+
+### Non-invasive Integration
+The Yjs wrapper is designed to be completely optional:
+
+```typescript
+// TargetEditor can work with or without collaboration
+<TargetEditor
+  blocks={blocks}                    // Works with both local and Yjs blocks
+  onUpdateBlocks={updateBlocks}      // Same interface for both modes
+  documentId={documentId}            // Optional: enables collaboration
+  enableCollaboration={!!user}       // Optional: user preference
+/>
+```
+
+## Performance Considerations
+
+### Memory Management
+- BlockInfo objects are immutable - use `clone()` for modifications
+- Yjs handles efficient delta synchronization automatically
+- IndexedDB provides offline persistence without memory overhead
+
+### Conflict Resolution
+- Yjs uses CRDT (Conflict-free Replicated Data Types) for automatic conflict resolution
+- Last-writer-wins for metadata fields (status, type)
+- Operational transforms for text content within blocks
+
+### Network Optimization
+- Only changed blocks are synchronized over WebSocket
+- Automatic reconnection and backoff strategies
+- Offline-first approach with eventual consistency
+
+## Best Practices
+
+1. **Always use factory functions** for block creation to ensure proper initialization
+2. **Preserve immutability** - clone blocks before modification
+3. **Use appropriate block types** for semantic content organization
+4. **Handle collaborative state** gracefully with loading and error states
+5. **Document IDs should be consistent** across sessions for proper collaboration
+
+This architecture provides a robust foundation for both single-user and collaborative editing scenarios while maintaining clean separation of concerns and backward compatibility.

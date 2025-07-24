@@ -12,6 +12,7 @@ import { CustomElement } from '../types/slate';
 import { Editor } from 'slate';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
+import { useYjsDocument } from '../hooks/useYjsDocument';
 
 interface TargetEditorProps {
   blocks: BlockInfo[];
@@ -36,6 +37,9 @@ interface TargetEditorProps {
         }
       | undefined,
   ) => void;
+  // New optional prop for Yjs collaboration
+  documentId?: string;
+  enableCollaboration?: boolean;
 }
 
 export interface Action {
@@ -54,6 +58,8 @@ function TargetEditor({
   handleAddingBlockToAIContext,
   pendingAIComposerContext,
   setPendingAIComposerContext,
+  documentId,
+  enableCollaboration = false,
 }: TargetEditorProps): JSX.Element {
   const [showDropIndicatorOnElementID, setShowDropIndicatorOnElementID] =
     useState<string | null>(null);
@@ -61,20 +67,50 @@ function TargetEditor({
   const [selectedBlocks, setSelectedBlocks] = useState<CustomElement[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
 
+  // Initialize Yjs collaboration if enabled
+  const yjsDocument = useYjsDocument({
+    documentId: documentId || 'default-doc',
+    enableOfflineStorage: true,
+    autoConnect: enableCollaboration && !!documentId,
+  });
+
+  // Use collaborative blocks if Yjs is enabled, otherwise use props
+  const currentBlocks = enableCollaboration && documentId ? yjsDocument.blocks : blocks;
+  const currentUpdateBlocks = enableCollaboration && documentId ? yjsDocument.updateBlocks : onUpdateBlocks;
+  const currentAddBlocks = enableCollaboration && documentId ? yjsDocument.addBlocks : onAddBlock;
+
   useEffect(() => {
-    // initalization and title sanity check logic
-    if (blocks.length === 0) {
-      const block = createBlock(BlockType.TITLE);
-      const firstParagraph = createBlock(BlockType.PARAGRAPH);
-      onAddBlock([block, firstParagraph]);
-    } else if (blocks[0].type !== BlockType.TITLE) {
-      const titleBlock = createBlock(BlockType.TITLE);
-      onAddBlock([titleBlock, ...blocks]);
-    } else if (blocks.length === 1 && blocks[0].type === BlockType.TITLE) {
-      const firstParagraph = createBlock(BlockType.PARAGRAPH);
-      onAddBlock([...blocks, firstParagraph]);
+    // For collaborative documents, only initialize if document is ready and truly empty
+    if (enableCollaboration && documentId) {
+      if (yjsDocument.isReadyForInitialization()) {
+        const block = createBlock(BlockType.TITLE);
+        const firstParagraph = createBlock(BlockType.PARAGRAPH);
+        currentAddBlocks([block, firstParagraph]);
+      } else if (currentBlocks.length > 0) {
+        // Document has content, check for title and paragraph structure
+        if (currentBlocks[0].type !== BlockType.TITLE) {
+          const titleBlock = createBlock(BlockType.TITLE);
+          currentAddBlocks([titleBlock], 0);
+        } else if (currentBlocks.length === 1 && currentBlocks[0].type === BlockType.TITLE) {
+          const firstParagraph = createBlock(BlockType.PARAGRAPH);
+          currentAddBlocks([firstParagraph]);
+        }
+      }
+    } else {
+      // For non-collaborative documents, use immediate initialization
+      if (currentBlocks.length === 0) {
+        const block = createBlock(BlockType.TITLE);
+        const firstParagraph = createBlock(BlockType.PARAGRAPH);
+        currentAddBlocks([block, firstParagraph]);
+      } else if (currentBlocks[0].type !== BlockType.TITLE) {
+        const titleBlock = createBlock(BlockType.TITLE);
+        currentAddBlocks([titleBlock], 0);
+      } else if (currentBlocks.length === 1 && currentBlocks[0].type === BlockType.TITLE) {
+        const firstParagraph = createBlock(BlockType.PARAGRAPH);
+        currentAddBlocks([firstParagraph]);
+      }
     }
-  }, [blocks, onAddBlock]);
+  }, [currentBlocks, currentAddBlocks, enableCollaboration, documentId, yjsDocument]);
 
   const isOverWhiteSpace = (
     event: React.DragEvent<HTMLDivElement>,
@@ -116,22 +152,22 @@ function TargetEditor({
 
         // Determine if the cursor is in the upper or lower part
         if (event.clientY < midpoint) {
-          const indexInBlockInfo = blocks.findIndex((block) => block.id === id);
+          const indexInBlockInfo = currentBlocks.findIndex((block) => block.id === id);
           if (indexInBlockInfo > 0) {
-            return blocks[indexInBlockInfo - 1].id;
+            return currentBlocks[indexInBlockInfo - 1].id;
           } else return null;
         } else {
           return id;
         }
       }
       if (isOverWhiteSpace(event)) {
-        if (blocks.length > 0) {
-          return blocks[blocks.length - 1].id;
+        if (currentBlocks.length > 0) {
+          return currentBlocks[currentBlocks.length - 1].id;
         } else return null;
       }
       return null;
     },
-    [blocks],
+    [currentBlocks],
   );
 
   const handleDragOver = useCallback(
@@ -159,7 +195,7 @@ function TargetEditor({
         return;
       }
 
-      let dropIndex = blocks.findIndex(
+      let dropIndex = currentBlocks.findIndex(
         (block) => block.id === dropIndicatorElementID,
       );
 
@@ -194,7 +230,7 @@ function TargetEditor({
         setShowDropIndicatorOnElementID(null);
       }
     },
-    [blocks, getDropIndicatorElementID],
+    [currentBlocks, getDropIndicatorElementID],
   );
 
   const handleEditorReady = (newEditor: Editor) => {
@@ -212,9 +248,9 @@ function TargetEditor({
         onDrop={handleDrop}
       >
         <Editables
-          blocks={blocks}
+          blocks={currentBlocks}
           editable={true}
-          onUpdateBlocks={onUpdateBlocks}
+          onUpdateBlocks={currentUpdateBlocks}
           editorId="target"
           showDropIndicatorOnElementID={showDropIndicatorOnElementID}
           action={action}
@@ -239,10 +275,10 @@ function TargetEditor({
       >
         {editor && (
           <ChatBox
-            targetEditorBlocks={blocks}
+            targetEditorBlocks={currentBlocks}
             selectedBlocks={selectedBlocks}
             onRemoveSelectedBlocks={() => setSelectedBlocks([])}
-            onAddBlocks={onAddBlock}
+            onAddBlocks={currentAddBlocks}
             editor={editor}
             pendingAIComposerContext={pendingAIComposerContext}
             setPendingAIComposerContext={setPendingAIComposerContext}

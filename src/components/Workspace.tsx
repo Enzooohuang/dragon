@@ -22,6 +22,7 @@ import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
 import { CustomElement } from '../types/slate';
 import { useAuth } from '../AuthContext';
+import CollaborationStatus from './CollaborationStatus';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -66,17 +67,36 @@ function Workspace(): JSX.Element {
     | undefined
   >();
 
+  // Generate document ID for collaboration
+  const [documentId, setDocumentId] = useState<string>('');
+
   useScrollable(workspaceRef);
 
   useEffect(() => {
     const textToUse = location.state?.pdfResponse?.text;
     const imageMap = location.state?.pdfResponse?.images;
     const filename = location.state?.filename;
+    const fileId = location.state?.fileId; // From FileDashboard
+    
+    // Generate document ID for collaboration
+    let docId = '';
+    if (fileId) {
+      // From FileDashboard - use existing file ID
+      docId = `file-${fileId}`;
+    } else if (filename) {
+      // From PDF upload - use filename-based ID
+      docId = `pdf-${filename.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`;
+    } else {
+      // Default document - use user-based ID
+      docId = user?.id ? `user-${user.id}-default` : 'anonymous-default';
+    }
+    setDocumentId(docId);
+    
     const initialBlocks = location.state?.pdfResponse
       ? parseMarkdown(textToUse, imageMap, filename, true)
       : [];
     setSourceBlocksMap((prev) => ({ ...prev, input: initialBlocks }));
-  }, [location.state]);
+  }, [location.state, user?.id]);
 
   useEffect(() => {
     const checkWidth = () => {
@@ -340,11 +360,19 @@ function Workspace(): JSX.Element {
             COMP445 /{' '}
             {rightBlocks &&
             rightBlocks.length > 0 &&
+            rightBlocks[0] &&
             rightBlocks[0].type === BlockType.TITLE &&
+            rightBlocks[0].block &&
+            rightBlocks[0].block.children &&
+            rightBlocks[0].block.children[0] &&
             rightBlocks[0].block.children[0].text !== ''
               ? rightBlocks[0].block.children[0].text.substring(0, 20)
               : 'Untitled Document'}
           </div>
+          <CollaborationStatus
+            connectionStatus={'connected'}
+            isCollaborationEnabled={!!documentId && !!user}
+          />
           <div className="header-actions">
             <div className="relative" ref={exportDropdownRef}>
               <button
@@ -398,6 +426,9 @@ function Workspace(): JSX.Element {
           handleAddingBlockToAIContext={handleAddingBlockToAIContext}
           pendingAIComposerContext={pendingAIComposerContext}
           setPendingAIComposerContext={setPendingAIComposerContext}
+          // Enable Yjs collaboration in production
+          documentId={documentId}
+          enableCollaboration={!!documentId && !!user} // Enable if user is authenticated and we have a doc ID
         />
       </div>
     </div>

@@ -12,17 +12,24 @@ const FileDashboard: React.FC = () => {
   const navigate = useNavigate();
 
   // Mock data - replace with actual file data from your backend
+  // Each file now has a unique ID that will be used for Yjs collaboration
   const files: FileItem[] = [
     {
-      id: '1',
+      id: 'research-paper-draft-2024',
       name: 'Research Paper Draft',
       lastModified: '2 hours ago',
       type: 'document',
     },
     {
-      id: '2',
+      id: 'meeting-notes-january',
       name: 'Meeting Notes',
       lastModified: '1 day ago',
+      type: 'document',
+    },
+    {
+      id: 'blockinfo-documentation',
+      name: 'BlockInfo Documentation',
+      lastModified: 'Just now',
       type: 'document',
     },
   ];
