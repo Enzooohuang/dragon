@@ -67,36 +67,142 @@ function Workspace(): JSX.Element {
     | undefined
   >();
 
-  // Generate document ID for collaboration
-  const [documentId, setDocumentId] = useState<string>('');
+  // Document state for new architecture
+  const [documentInfo, setDocumentInfo] = useState<any>(null);
+  const [documentId, setDocumentId] = useState<string>(''); // Yjs document ID for target editor
+  const [sourceHash, setSourceHash] = useState<string>(''); // Hash reference to source content
+  const [collaborationStatus, setCollaborationStatus] = useState<
+    'connected' | 'connecting' | 'disconnected'
+  >('disconnected');
+  const [isLoadingDocument, setIsLoadingDocument] = useState<boolean>(false);
 
   useScrollable(workspaceRef);
 
   useEffect(() => {
-    const textToUse = location.state?.pdfResponse?.text;
-    const imageMap = location.state?.pdfResponse?.images;
-    const filename = location.state?.filename;
-    const fileId = location.state?.fileId; // From FileDashboard
-    
-    // Generate document ID for collaboration
-    let docId = '';
-    if (fileId) {
-      // From FileDashboard - use existing file ID
-      docId = `file-${fileId}`;
-    } else if (filename) {
-      // From PDF upload - use filename-based ID
-      docId = `pdf-${filename.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`;
-    } else {
-      // Default document - use user-based ID
-      docId = user?.id ? `user-${user.id}-default` : 'anonymous-default';
-    }
-    setDocumentId(docId);
-    
-    const initialBlocks = location.state?.pdfResponse
-      ? parseMarkdown(textToUse, imageMap, filename, true)
-      : [];
-    setSourceBlocksMap((prev) => ({ ...prev, input: initialBlocks }));
-  }, [location.state, user?.id]);
+    const loadDocument = async () => {
+      setIsLoadingDocument(true);
+
+      try {
+        // Check if we have a document ID from FileDashboard or URL
+        const docId = location.state?.documentId || location.state?.fileId;
+
+        if (docId) {
+          // Load existing document from backend
+          const response = await fetch(
+            `http://127.0.0.1:8000/api/documents/${docId}/`,
+            {
+              credentials: 'include',
+            },
+          );
+
+          if (response.ok) {
+            const docInfo = await response.json();
+            setDocumentInfo(docInfo);
+            setDocumentId(docInfo.document_id); // Use Yjs document ID for collaboration
+
+            console.log('Document info:', docInfo);
+
+            // Load source content if available
+            if (docInfo.source_content) {
+              setSourceHash(docInfo.source_content.hash_id);
+              const sourceBlocks = Array.isArray(docInfo.source_content.blocks)
+                ? docInfo.source_content.blocks.filter(
+                    (block: any) => block && block.type,
+                  )
+                : [];
+              setSourceBlocksMap((prev) => ({
+                ...prev,
+                input: sourceBlocks,
+              }));
+            }
+          } else {
+            console.error('Failed to load document:', response.statusText);
+            // Fallback to legacy PDF processing
+            await handleLegacyPdfProcessing();
+          }
+        } else {
+          // Handle legacy PDF processing or create new document
+          await handleLegacyPdfProcessing();
+        }
+      } catch (error) {
+        console.error('Error loading document:', error);
+        await handleLegacyPdfProcessing();
+      } finally {
+        setIsLoadingDocument(false);
+      }
+    };
+
+    const handleLegacyPdfProcessing = async () => {
+      // Legacy support for direct PDF upload
+      const textToUse = location.state?.pdfResponse?.text;
+      const imageMap = location.state?.pdfResponse?.images;
+      const filename = location.state?.filename;
+
+      if (textToUse) {
+        // Process legacy PDF upload
+        try {
+          const initialBlocks = parseMarkdown(
+            textToUse,
+            imageMap,
+            filename,
+            true,
+          );
+          const validatedBlocks = Array.isArray(initialBlocks)
+            ? initialBlocks.filter((block: any) => block && block.type)
+            : [];
+          setSourceBlocksMap((prev) => ({ ...prev, input: validatedBlocks }));
+        } catch (error) {
+          console.error('Error parsing markdown:', error);
+          setSourceBlocksMap((prev) => ({ ...prev, input: [] }));
+        }
+
+        // Generate legacy document ID
+        const legacyDocId = filename
+          ? `pdf-${filename.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`
+          : user?.id
+          ? `user-${user.id}-default`
+          : 'anonymous-default';
+        setDocumentId(legacyDocId);
+      } else {
+        // Create new blank document via backend
+        if (user) {
+          try {
+            const response = await fetch(
+              'http://127.0.0.1:8000/api/documents/create/',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ title: 'Untitled Document' }),
+              },
+            );
+
+            if (response.ok) {
+              const newDoc = await response.json();
+              setDocumentId(newDoc.document_id); // Use backend-generated Yjs document ID
+            } else {
+              console.error('Failed to create document via backend');
+              // Fallback to local ID (but collaboration won't work)
+              const fallbackDocId = `local-${user.id}-${Date.now()}`;
+              setDocumentId(fallbackDocId);
+            }
+          } catch (error) {
+            console.error('Error creating document:', error);
+            // Fallback to local ID
+            const fallbackDocId = `local-${user.id}-${Date.now()}`;
+            setDocumentId(fallbackDocId);
+          }
+        } else {
+          // Anonymous user - no collaboration
+          const anonDocId = `anonymous-${Date.now()}`;
+          setDocumentId(anonDocId);
+        }
+        setSourceBlocksMap((prev) => ({ ...prev, input: [] }));
+      }
+    };
+
+    loadDocument();
+  }, [location.state, user]);
 
   useEffect(() => {
     const checkWidth = () => {
@@ -370,7 +476,7 @@ function Workspace(): JSX.Element {
               : 'Untitled Document'}
           </div>
           <CollaborationStatus
-            connectionStatus={'connected'}
+            connectionStatus={collaborationStatus}
             isCollaborationEnabled={!!documentId && !!user}
           />
           <div className="header-actions">
@@ -428,7 +534,9 @@ function Workspace(): JSX.Element {
           setPendingAIComposerContext={setPendingAIComposerContext}
           // Enable Yjs collaboration in production
           documentId={documentId}
+          sourceHash={sourceHash} // Reference to source content hash
           enableCollaboration={!!documentId && !!user} // Enable if user is authenticated and we have a doc ID
+          onCollaborationStatusChange={setCollaborationStatus}
         />
       </div>
     </div>

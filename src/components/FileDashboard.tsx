@@ -1,45 +1,140 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-interface FileItem {
+interface DocumentItem {
   id: string;
-  name: string;
-  lastModified: string;
-  type: 'pdf' | 'document' | 'new';
+  title: string;
+  has_source: boolean;
+  source_filename: string | null;
+  updated_at: string;
+  is_owner: boolean;
 }
 
 const FileDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock data - replace with actual file data from your backend
-  // Each file now has a unique ID that will be used for Yjs collaboration
-  const files: FileItem[] = [
-    {
-      id: 'research-paper-draft-2024',
-      name: 'Research Paper Draft',
-      lastModified: '2 hours ago',
-      type: 'document',
-    },
-    {
-      id: 'meeting-notes-january',
-      name: 'Meeting Notes',
-      lastModified: '1 day ago',
-      type: 'document',
-    },
-    {
-      id: 'blockinfo-documentation',
-      name: 'BlockInfo Documentation',
-      lastModified: 'Just now',
-      type: 'document',
-    },
-  ];
+  // Load user's documents from backend
+  useEffect(() => {
+    const loadDocuments = async () => {
+      try {
+        const response = await fetch('http://127.0.0.1:8000/api/documents/', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const docs = await response.json();
+          setDocuments(docs);
+        } else {
+          setError('Failed to load documents');
+        }
+      } catch (err) {
+        setError('Error connecting to server');
+        console.error('Error loading documents:', err);
+        // Fallback to mock data for development
+        setDocuments([
+          {
+            id: 'blockinfo-documentation',
+            title: 'BlockInfo Documentation',
+            has_source: false,
+            source_filename: null,
+            updated_at: new Date().toISOString(),
+            is_owner: true,
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    loadDocuments();
+  }, []);
 
-  const handleFileClick = (fileId: string) => {
-    navigate('/workspace', { state: { fileId } });
+  const handleFileClick = (documentId: string) => {
+    navigate('/workspace', { state: { documentId } });
   };
 
-  const handleCreateNew = () => {
-    navigate('/workspace');
+  const handleCreateNew = async () => {
+    try {
+      const response = await fetch('http://127.0.0.1:8000/api/documents/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title: 'Untitled Document' })
+      });
+      
+      if (response.ok) {
+        const newDoc = await response.json();
+        navigate('/workspace', { state: { documentId: newDoc.document_id } });
+      } else {
+        // Fallback to local creation
+        navigate('/workspace');
+      }
+    } catch (error) {
+      console.error('Error creating document:', error);
+      navigate('/workspace');
+    }
+  };
+
+  const handlePDFUpload = async (file: File) => {
+    try {
+      // Step 1: Process PDF using your existing logic (you'll need to implement this)
+      setError('Processing PDF...');
+      const blockInfoArray = await processPDFToBlockInfo(file); // Your existing PDF processing
+      
+      // Step 2: Store processed blocks in backend
+      const response = await fetch('http://127.0.0.1:8000/api/store-blocks/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          blocks: blockInfoArray,
+          filename: file.name,
+          title: file.name.replace('.pdf', '')
+        })
+      });
+      
+      if (response.ok) {
+        const newDoc = await response.json();
+        // Refresh document list and navigate to new document
+        const docs = await fetch('http://127.0.0.1:8000/api/documents/', {
+          credentials: 'include'
+        });
+        if (docs.ok) {
+          setDocuments(await docs.json());
+        }
+        navigate('/workspace', { state: { documentId: newDoc.document_id } });
+        setError(null);
+      } else {
+        setError('Failed to store processed PDF');
+      }
+    } catch (error) {
+      console.error('Error processing PDF:', error);
+      setError('Error processing PDF');
+    }
+  };
+
+  // TODO: Implement this function with your existing PDF processing logic
+  const processPDFToBlockInfo = async (file: File): Promise<any[]> => {
+    // This should be your existing PDF → Markdown → BlockInfo pipeline
+    // For now, return empty array - you'll replace this with your actual processing
+    console.warn('processPDFToBlockInfo not implemented - using placeholder');
+    return [];
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffHours / 24);
+    
+    if (diffHours < 1) return 'Just now';
+    if (diffHours < 24) return `${diffHours} hours ago`;
+    if (diffDays < 30) return `${diffDays} days ago`;
+    return date.toLocaleDateString();
   };
 
   const getFileIcon = (type: string) => {
@@ -83,6 +178,19 @@ const FileDashboard: React.FC = () => {
     }
   };
 
+  if (isLoading) {
+    return (
+      <main className="flex-1 overflow-y-auto min-h-0">
+        <div className="p-8 max-w-7xl mx-auto w-full">
+          <div className="text-center py-12">
+            <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading your documents...</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="flex-1 overflow-y-auto min-h-0">
       <div className="p-8 max-w-7xl mx-auto w-full">
@@ -93,9 +201,36 @@ const FileDashboard: React.FC = () => {
           <p className="text-gray-600">
             Manage and organize your AI-powered documents
           </p>
+          {error && (
+            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <p className="text-yellow-800 text-sm">{error}</p>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          {/* PDF Upload Card */}
+          <div className="group cursor-pointer bg-white rounded-lg border-2 border-dashed border-blue-300 hover:border-blue-400 hover:bg-blue-50 transition-all duration-200 p-6 flex flex-col items-center justify-center min-h-[200px] relative">
+            <input
+              type="file"
+              accept=".pdf"
+              onChange={(e) => {
+                if (e.target.files?.[0]) {
+                  handlePDFUpload(e.target.files[0]);
+                }
+              }}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div className="flex flex-col items-center space-y-3 pointer-events-none">
+              <svg className="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <span className="text-sm font-medium text-blue-600 group-hover:text-blue-800">
+                Upload PDF
+              </span>
+            </div>
+          </div>
+
           {/* Create New Document Card */}
           <div
             onClick={handleCreateNew}
@@ -109,37 +244,42 @@ const FileDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Existing Files */}
-          {files.map((file) => (
+          {/* Existing Documents */}
+          {documents.map((doc) => (
             <div
-              key={file.id}
-              onClick={() => handleFileClick(file.id)}
+              key={doc.id}
+              onClick={() => handleFileClick(doc.id)}
               className="group cursor-pointer bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200 p-6 flex flex-col min-h-[200px] relative"
             >
               {/* Delete button in top right corner */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  // Handle delete
-                }}
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
+              {doc.is_owner && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // TODO: Handle delete
+                  }}
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              )}
 
               <div className="flex flex-col flex-1">
                 <div className="flex items-center justify-center mb-4 flex-1">
-                  {getFileIcon(file.type)}
+                  {getFileIcon('document')}
                 </div>
 
                 <div className="space-y-2">
                   <h3 className="font-medium text-gray-900 text-sm line-clamp-2 group-hover:text-black">
-                    {file.name}
+                    {doc.title}
                   </h3>
+                  <p className="text-xs text-blue-600">
+                    {doc.has_source ? `📄 ${doc.source_filename}` : '📝 Text Document'}
+                  </p>
                   <p className="text-xs text-gray-500">
-                    Modified {file.lastModified}
+                    Modified {formatDate(doc.updated_at)}
                   </p>
                 </div>
               </div>
@@ -147,8 +287,8 @@ const FileDashboard: React.FC = () => {
           ))}
         </div>
 
-        {/* Empty state when no files */}
-        {files.length === 0 && (
+        {/* Empty state when no documents */}
+        {documents.length === 0 && !isLoading && (
           <div className="text-center py-12">
             <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
               <svg
@@ -169,14 +309,16 @@ const FileDashboard: React.FC = () => {
               No documents yet
             </h3>
             <p className="text-gray-500 mb-6">
-              Get started by creating your first document
+              Get started by uploading a PDF or creating a new document
             </p>
-            <button
-              onClick={handleCreateNew}
-              className="inline-flex items-center px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors duration-200"
-            >
-              Create New Document
-            </button>
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={handleCreateNew}
+                className="inline-flex items-center px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors duration-200"
+              >
+                Create New Document
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { createBlock } from '../utils/blockUtils';
 import { BlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
@@ -39,7 +39,9 @@ interface TargetEditorProps {
   ) => void;
   // New optional prop for Yjs collaboration
   documentId?: string;
+  sourceHash?: string; // Reference to source content hash
   enableCollaboration?: boolean;
+  onCollaborationStatusChange?: (status: 'connected' | 'connecting' | 'disconnected') => void;
 }
 
 export interface Action {
@@ -59,7 +61,9 @@ function TargetEditor({
   pendingAIComposerContext,
   setPendingAIComposerContext,
   documentId,
+  sourceHash,
   enableCollaboration = false,
+  onCollaborationStatusChange,
 }: TargetEditorProps): JSX.Element {
   const [showDropIndicatorOnElementID, setShowDropIndicatorOnElementID] =
     useState<string | null>(null);
@@ -75,7 +79,13 @@ function TargetEditor({
   });
 
   // Use collaborative blocks if Yjs is enabled, otherwise use props
-  const currentBlocks = enableCollaboration && documentId ? yjsDocument.blocks : blocks;
+  const rawCurrentBlocks = enableCollaboration && documentId ? yjsDocument.blocks : blocks;
+  const currentBlocks = useMemo(() => {
+    return Array.isArray(rawCurrentBlocks) 
+      ? rawCurrentBlocks.filter(block => block && block.type) 
+      : [];
+  }, [rawCurrentBlocks]);
+  
   const currentUpdateBlocks = enableCollaboration && documentId ? yjsDocument.updateBlocks : onUpdateBlocks;
   const currentAddBlocks = enableCollaboration && documentId ? yjsDocument.addBlocks : onAddBlock;
 
@@ -111,6 +121,21 @@ function TargetEditor({
       }
     }
   }, [currentBlocks, currentAddBlocks, enableCollaboration, documentId, yjsDocument]);
+
+  // Monitor collaboration connection status
+  useEffect(() => {
+    if (enableCollaboration && documentId && onCollaborationStatusChange) {
+      onCollaborationStatusChange(yjsDocument.connectionStatus);
+    }
+  }, [yjsDocument.connectionStatus, enableCollaboration, documentId, onCollaborationStatusChange]);
+
+  // Store source hash reference in document metadata
+  useEffect(() => {
+    if (sourceHash && yjsDocument.yjsManager && enableCollaboration) {
+      // Store the source hash reference in Yjs document metadata
+      yjsDocument.yjsManager.setMetadata('source_hash', sourceHash);
+    }
+  }, [sourceHash, yjsDocument.yjsManager, enableCollaboration]);
 
   const isOverWhiteSpace = (
     event: React.DragEvent<HTMLDivElement>,

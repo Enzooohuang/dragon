@@ -26,7 +26,7 @@ export class YjsDocumentManager {
     const {
       documentId,
       onBlocksChange,
-      websocketUrl = 'ws://localhost:1234',
+      websocketUrl = 'ws://127.0.0.1:8000/ws/yjs/',
       enableOfflineStorage = true,
     } = options;
 
@@ -36,7 +36,30 @@ export class YjsDocumentManager {
     this.onBlocksChange = onBlocksChange;
 
     // Setup WebSocket provider for real-time collaboration
-    this.wsProvider = new WebsocketProvider(websocketUrl, documentId, this.ydoc);
+    // For Django Channels, we need to construct the full WebSocket URL
+    const fullWebSocketUrl = websocketUrl.endsWith('/') 
+      ? `${websocketUrl}${documentId}/`
+      : `${websocketUrl}/${documentId}/`;
+    
+    // Create WebSocket provider with authentication
+    this.wsProvider = new WebsocketProvider(fullWebSocketUrl, documentId, this.ydoc, {
+      // Add any WebSocket options here
+      WebSocketPolyfill: WebSocket,
+      // Django Channels will handle authentication via session cookies
+    });
+
+    // Add connection event listeners for better debugging
+    this.wsProvider.on('status', (event: any) => {
+      console.log(`Yjs WebSocket status for ${documentId}:`, event.status);
+    });
+
+    this.wsProvider.on('connection-error', (event: any) => {
+      console.error(`Yjs WebSocket connection error for ${documentId}:`, event);
+    });
+
+    this.wsProvider.on('connection-close', (event: any) => {
+      console.warn(`Yjs WebSocket connection closed for ${documentId}:`, event);
+    });
 
     // Setup IndexedDB for offline persistence
     if (enableOfflineStorage) {
@@ -154,6 +177,35 @@ export class YjsDocumentManager {
   }
 
   /**
+   * Set metadata for the document
+   */
+  setMetadata(key: string, value: any): void {
+    this.yMetadata.set(key, value);
+  }
+
+  /**
+   * Load initial state from backend
+   */
+  loadInitialState(stateVector: Uint8Array, updateData: Uint8Array): void {
+    try {
+      Y.applyUpdate(this.ydoc, updateData);
+      console.log('Applied initial Yjs state');
+    } catch (error) {
+      console.error('Failed to apply initial Yjs state:', error);
+    }
+  }
+
+  /**
+   * Get current document state for saving
+   */
+  getDocumentState(): { stateVector: Uint8Array; updateData: Uint8Array } {
+    return {
+      stateVector: Y.encodeStateVector(this.ydoc),
+      updateData: Y.encodeStateAsUpdate(this.ydoc)
+    };
+  }
+
+  /**
    * Cleanup resources
    */
   destroy(): void {
@@ -196,14 +248,28 @@ export class YjsDocumentManager {
    * Convert Yjs format back to your BlockInfo classes
    */
   private convertYjsToBlockInfo(): BlockInfo[] {
-    return this.yBlocks.toArray().map(yBlock => {
-      const blockData = {
-        id: yBlock.get('id'),
-        type: yBlock.get('type'),
-        filename: yBlock.get('filename'),
-        status: yBlock.get('status'),
-        block: yBlock.get('block'),
-      };
+    return this.yBlocks.toArray()
+      .filter(yBlock => yBlock && yBlock.get('type')) // Filter out invalid blocks
+      .map(yBlock => {
+        const blockData = {
+          id: yBlock.get('id'),
+          type: yBlock.get('type'),
+          filename: yBlock.get('filename') || '',
+          status: yBlock.get('status') || StatusType.ACCEPTED,
+          block: yBlock.get('block') || { children: [{ text: '' }] },
+        };
+
+        // Validate required fields
+        if (!blockData.type || !blockData.id) {
+          console.warn('Invalid block data:', blockData);
+          // Return a default block instead of null
+          return new BlockInfo({
+            filename: '',
+            type: BlockType.PARAGRAPH,
+            block: { children: [{ text: '' }] },
+            status: StatusType.ACCEPTED
+          });
+        }
 
       // Create the appropriate BlockInfo subclass
       switch (blockData.type) {
@@ -236,6 +302,6 @@ export class YjsDocumentManager {
           regularBlock.id = blockData.id;
           return regularBlock;
       }
-    });
+    }); // No longer need to filter null blocks
   }
 }
