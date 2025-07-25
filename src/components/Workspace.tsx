@@ -24,6 +24,7 @@ import { CustomElement } from '../types/slate';
 import { useAuth } from '../AuthContext';
 import CollaborationStatus from './CollaborationStatus';
 import UnauthorizedAccess from './UnauthorizedAccess';
+import ShareDropdown from './ShareDropdown';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -52,6 +53,8 @@ function Workspace(): JSX.Element {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
+  const [showShareDropdown, setShowShareDropdown] = useState<boolean>(false);
+  const shareDropdownRef = useRef<HTMLDivElement>(null);
   const [isLeftSideHidden, setIsLeftSideHidden] = useState<boolean>(false);
   const [pendingAIChatbotContext, setPendingAIChatbotContext] = useState<
     | {
@@ -288,6 +291,12 @@ function Workspace(): JSX.Element {
         !exportDropdownRef.current.contains(event.target as Node)
       ) {
         setShowExportDropdown(false);
+      }
+      if (
+        shareDropdownRef.current &&
+        !shareDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowShareDropdown(false);
       }
     };
 
@@ -580,9 +589,33 @@ function Workspace(): JSX.Element {
                 </div>
               )}
             </div>
-            <button className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100">
-              <img src={shareIcon} alt="Share" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
-            </button>
+            <div className="relative" ref={shareDropdownRef}>
+              <button 
+                className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100"
+                onClick={() => setShowShareDropdown(!showShareDropdown)}
+              >
+                <img src={shareIcon} alt="Share" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
+              </button>
+              {showShareDropdown && (
+                <ShareDropdown
+                  isOpen={showShareDropdown}
+                  onClose={() => setShowShareDropdown(false)}
+                  documentId={documentId}
+                  documentTitle={
+                    rightBlocks &&
+                    rightBlocks.length > 0 &&
+                    rightBlocks[0] &&
+                    rightBlocks[0].type === BlockType.TITLE &&
+                    rightBlocks[0].block &&
+                    rightBlocks[0].block.children &&
+                    rightBlocks[0].block.children[0] &&
+                    rightBlocks[0].block.children[0].text !== ''
+                      ? rightBlocks[0].block.children[0].text
+                      : 'Untitled Document'
+                  }
+                />
+              )}
+            </div>
             <button className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100">
               <img src={moreIcon} alt="More" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
             </button>
