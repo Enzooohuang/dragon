@@ -4,6 +4,7 @@ import {
   YjsDocumentManagerOptions,
 } from '../providers/YjsDocumentManager';
 import { BlockInfo } from '../classes/BlockInfo';
+import { ConnectionStatus } from '../enums/ConnectionStatus';
 
 export interface UseYjsDocumentOptions {
   documentId: string;
@@ -17,7 +18,7 @@ export interface UseYjsDocumentReturn {
   updateBlocks: (blocks: BlockInfo[]) => void;
   addBlocks: (blocks: BlockInfo[], insertIndex?: number) => void;
   removeBlocks: (blockIds: string[]) => void;
-  connectionStatus: 'connected' | 'connecting' | 'disconnected';
+  connectionStatus: ConnectionStatus;
   isLoading: boolean;
   error: string | null;
   yjsManager: YjsDocumentManager | null;
@@ -41,9 +42,9 @@ export function useYjsDocument(
   } = options;
 
   const [blocks, setBlocks] = useState<BlockInfo[]>([]);
-  const [connectionStatus, setConnectionStatus] = useState<
-    'connected' | 'connecting' | 'disconnected'
-  >('disconnected');
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(
+    ConnectionStatus.DISCONNECTED
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

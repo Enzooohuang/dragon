@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { PermissionType } from '../enums/PermissionType';
 
 interface ShareDropdownProps {
   isOpen: boolean;
@@ -9,7 +10,7 @@ interface ShareDropdownProps {
 
 function ShareDropdown({ isOpen, onClose, documentId, documentTitle }: ShareDropdownProps): JSX.Element | null {
   const [email, setEmail] = useState('');
-  const [permission, setPermission] = useState<'view' | 'edit'>('view');
+  const [permission, setPermission] = useState<PermissionType>(PermissionType.VIEW);
   const [isSharing, setIsSharing] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -85,7 +86,7 @@ function ShareDropdown({ isOpen, onClose, documentId, documentTitle }: ShareDrop
     setEmail('');
     setMessage('');
     setError('');
-    setPermission('view');
+    setPermission(PermissionType.VIEW);
   };
 
   const handleClose = () => {
@@ -139,12 +140,12 @@ function ShareDropdown({ isOpen, onClose, documentId, documentTitle }: ShareDrop
             </label>
             <select
               value={permission}
-              onChange={(e) => setPermission(e.target.value as 'view' | 'edit')}
+              onChange={(e) => setPermission(e.target.value as PermissionType)}
               disabled={isSharing}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent disabled:bg-gray-100"
             >
-              <option value="view">Can view</option>
-              <option value="edit">Can edit</option>
+              <option value={PermissionType.VIEW}>Can view</option>
+              <option value={PermissionType.EDIT}>Can edit</option>
             </select>
           </div>
 

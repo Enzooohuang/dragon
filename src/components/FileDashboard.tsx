@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PermissionType } from '../enums/PermissionType';
+import { DashboardTab } from '../enums/DashboardTab';
 
 interface DocumentItem {
   id: string;
@@ -18,15 +20,19 @@ interface SharedDocumentItem {
   updated_at: string;
   owner_name: string;
   owner_email: string;
-  permission: 'view' | 'edit';
+  permission: PermissionType;
   shared_at: string;
 }
 
 const FileDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [sharedDocuments, setSharedDocuments] = useState<SharedDocumentItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'my-documents' | 'shared-with-me'>('my-documents');
+  const [sharedDocuments, setSharedDocuments] = useState<SharedDocumentItem[]>(
+    [],
+  );
+  const [activeTab, setActiveTab] = useState<DashboardTab>(
+    DashboardTab.MY_DOCUMENTS,
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingShared, setIsLoadingShared] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,9 +77,12 @@ const FileDashboard: React.FC = () => {
   const loadSharedDocuments = async () => {
     setIsLoadingShared(true);
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/documents/shared-with-me/', {
-        credentials: 'include',
-      });
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/documents/shared-with-me/',
+        {
+          credentials: 'include',
+        },
+      );
 
       if (response.ok) {
         const sharedDocs = await response.json();
@@ -91,7 +100,7 @@ const FileDashboard: React.FC = () => {
 
   // Load shared documents when switching to shared tab
   useEffect(() => {
-    if (activeTab === 'shared-with-me') {
+    if (activeTab === DashboardTab.SHARED_WITH_ME) {
       loadSharedDocuments();
     }
   }, [activeTab]);
@@ -266,12 +275,16 @@ const FileDashboard: React.FC = () => {
             className="group cursor-pointer bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200 p-6 flex flex-col min-h-[200px] relative"
           >
             <div className="absolute top-2 right-2 flex items-center gap-1">
-              <span className={`text-xs px-2 py-1 rounded-full ${
-                doc.permission === 'edit' 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-blue-100 text-blue-800'
-              }`}>
-                {doc.permission === 'edit' ? 'Can edit' : 'Can view'}
+              <span
+                className={`text-xs px-2 py-1 rounded-full ${
+                  doc.permission === PermissionType.EDIT
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-blue-100 text-blue-800'
+                }`}
+              >
+                {doc.permission === PermissionType.EDIT
+                  ? 'Can edit'
+                  : 'Can view'}
               </span>
             </div>
 
@@ -363,9 +376,7 @@ const FileDashboard: React.FC = () => {
     <main className="flex-1 overflow-y-auto min-h-0">
       <div className="p-8 max-w-7xl mx-auto w-full">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Documents
-          </h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Documents</h1>
           <p className="text-gray-600">
             Manage and organize your AI-powered documents
           </p>
@@ -374,14 +385,14 @@ const FileDashboard: React.FC = () => {
               <p className="text-yellow-800 text-sm">{error}</p>
             </div>
           )}
-          
+
           {/* Tabs */}
           <div className="mt-6 border-b border-gray-200">
             <nav className="-mb-px flex space-x-8">
               <button
-                onClick={() => setActiveTab('my-documents')}
+                onClick={() => setActiveTab(DashboardTab.MY_DOCUMENTS)}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'my-documents'
+                  activeTab === DashboardTab.MY_DOCUMENTS
                     ? 'border-black text-black'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
@@ -389,9 +400,9 @@ const FileDashboard: React.FC = () => {
                 My Documents
               </button>
               <button
-                onClick={() => setActiveTab('shared-with-me')}
+                onClick={() => setActiveTab(DashboardTab.SHARED_WITH_ME)}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === 'shared-with-me'
+                  activeTab === DashboardTab.SHARED_WITH_ME
                     ? 'border-black text-black'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
@@ -403,7 +414,7 @@ const FileDashboard: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        {activeTab === 'my-documents' ? (
+        {activeTab === DashboardTab.MY_DOCUMENTS ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
               {/* PDF Upload Card */}
@@ -459,29 +470,27 @@ const FileDashboard: React.FC = () => {
                   className="group cursor-pointer bg-white rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-md transition-all duration-200 p-6 flex flex-col min-h-[200px] relative"
                 >
                   {/* Delete button in top right corner */}
-                  {doc.is_owner && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDocumentDelete(doc.id);
-                      }}
-                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700"
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDocumentDelete(doc.id);
+                    }}
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
                     >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        />
-                      </svg>
-                    </button>
-                  )}
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                  </button>
 
                   <div className="flex flex-col flex-1">
                     <div className="flex items-center justify-center mb-4 flex-1">

@@ -25,6 +25,9 @@ import { useAuth } from '../AuthContext';
 import CollaborationStatus from './CollaborationStatus';
 import UnauthorizedAccess from './UnauthorizedAccess';
 import ShareDropdown from './ShareDropdown';
+import { ConnectionStatus } from '../enums/ConnectionStatus';
+import { UnauthorizedReasons } from '../enums/UnauthorizedReasons';
+import { AuthStatusType } from '../enums/AuthStatusType';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -34,7 +37,7 @@ interface SourceBlocksMap {
 }
 
 function Workspace(): JSX.Element {
-  const { status, user, checkAuth, logout } = useAuth();
+  const { status, user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sourceBlocksMap, setSourceBlocksMap] = useState<SourceBlocksMap>({
@@ -75,15 +78,14 @@ function Workspace(): JSX.Element {
   const [documentInfo, setDocumentInfo] = useState<any>(null);
   const [documentId, setDocumentId] = useState<string>(''); // Yjs document ID for target editor
   const [sourceHash, setSourceHash] = useState<string>(''); // Hash reference to source content
-  const [collaborationStatus, setCollaborationStatus] = useState<
-    'connected' | 'connecting' | 'disconnected'
-  >('disconnected');
+  const [collaborationStatus, setCollaborationStatus] =
+    useState<ConnectionStatus>(ConnectionStatus.DISCONNECTED);
   const [isLoadingDocument, setIsLoadingDocument] = useState<boolean>(false);
   const [accessDenied, setAccessDenied] = useState<{
     show: boolean;
-    reason: 'not-signed-in' | 'no-permission';
+    reason: UnauthorizedReasons;
     documentTitle?: string;
-  }>({ show: false, reason: 'not-signed-in' });
+  }>({ show: false, reason: UnauthorizedReasons.APPROVED });
 
   useScrollable(workspaceRef);
 
@@ -102,12 +104,18 @@ function Workspace(): JSX.Element {
           if (hashDocId && !user) {
             setAccessDenied({
               show: true,
-              reason: 'not-signed-in',
-              documentTitle: 'this document'
+              reason: UnauthorizedReasons.NOT_SIGNED_IN,
+              documentTitle: 'this document',
             });
             return;
           }
-          
+
+          setAccessDenied({
+            show: false,
+            reason: UnauthorizedReasons.APPROVED,
+            documentTitle: 'this document',
+          });
+
           // Load existing document from backend
           const response = await fetch(
             `http://127.0.0.1:8000/api/documents/${docId}/`,
@@ -120,13 +128,13 @@ function Workspace(): JSX.Element {
             const docInfo = await response.json();
             setDocumentInfo(docInfo);
             setDocumentId(docInfo.document_id); // Use Yjs document ID for collaboration
-            
+
             // Check document permissions
             if (docInfo.owner && user && docInfo.owner !== user.id) {
               setAccessDenied({
                 show: true,
-                reason: 'no-permission',
-                documentTitle: docInfo.title || 'this document'
+                reason: UnauthorizedReasons.NO_PERMISSION,
+                documentTitle: docInfo.title || 'this document',
               });
               return;
             }
@@ -159,11 +167,13 @@ function Workspace(): JSX.Element {
             // Unauthorized or forbidden - user needs to sign in or lacks permission
             const errorData = await response.json().catch(() => ({}));
             const documentTitle = errorData.title || 'this document';
-            
+
             setAccessDenied({
               show: true,
-              reason: !user ? 'not-signed-in' : 'no-permission',
-              documentTitle
+              reason: !user
+                ? UnauthorizedReasons.NOT_SIGNED_IN
+                : UnauthorizedReasons.NO_PERMISSION,
+              documentTitle,
             });
             return;
           } else {
@@ -252,8 +262,11 @@ function Workspace(): JSX.Element {
       }
     };
 
-    loadDocument();
-  }, [location.state, user]);
+    // Only load document after auth check is complete
+    if (status !== AuthStatusType.CHECKING) {
+      loadDocument();
+    }
+  }, [location.state, user, status]);
 
   // Handle direct navigation via hash URLs
   useEffect(() => {
@@ -407,12 +420,21 @@ function Workspace(): JSX.Element {
     }
   };
 
+  // Show loading while checking authentication
+  if (status === AuthStatusType.CHECKING) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-500 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
   // Show unauthorized access page if access is denied
   if (accessDenied.show) {
     return (
-      <UnauthorizedAccess 
-        reason={accessDenied.reason} 
-        documentTitle={accessDenied.documentTitle} 
+      <UnauthorizedAccess
+        reason={accessDenied.reason}
+        documentTitle={accessDenied.documentTitle}
       />
     );
   }
@@ -568,7 +590,11 @@ function Workspace(): JSX.Element {
                 className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100"
                 onClick={() => setShowExportDropdown(!showExportDropdown)}
               >
-                <img src={exportIcon} alt="Export" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
+                <img
+                  src={exportIcon}
+                  alt="Export"
+                  className="w-3.5 h-3.5 opacity-70 hover:opacity-100"
+                />
               </button>
               {showExportDropdown && (
                 <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50">
@@ -590,11 +616,15 @@ function Workspace(): JSX.Element {
               )}
             </div>
             <div className="relative" ref={shareDropdownRef}>
-              <button 
+              <button
                 className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100"
                 onClick={() => setShowShareDropdown(!showShareDropdown)}
               >
-                <img src={shareIcon} alt="Share" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
+                <img
+                  src={shareIcon}
+                  alt="Share"
+                  className="w-3.5 h-3.5 opacity-70 hover:opacity-100"
+                />
               </button>
               {showShareDropdown && (
                 <ShareDropdown
@@ -617,7 +647,11 @@ function Workspace(): JSX.Element {
               )}
             </div>
             <button className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100">
-              <img src={moreIcon} alt="More" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
+              <img
+                src={moreIcon}
+                alt="More"
+                className="w-3.5 h-3.5 opacity-70 hover:opacity-100"
+              />
             </button>
             {user && (
               <button

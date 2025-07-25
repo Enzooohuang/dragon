@@ -13,6 +13,7 @@ import { Editor } from 'slate';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
 import { useYjsDocument } from '../hooks/useYjsDocument';
+import { ConnectionStatus } from '../enums/ConnectionStatus';
 
 interface TargetEditorProps {
   blocks: BlockInfo[];
@@ -41,7 +42,7 @@ interface TargetEditorProps {
   documentId?: string;
   sourceHash?: string; // Reference to source content hash
   enableCollaboration?: boolean;
-  onCollaborationStatusChange?: (status: 'connected' | 'connecting' | 'disconnected') => void;
+  onCollaborationStatusChange?: (status: ConnectionStatus) => void;
 }
 
 export interface Action {

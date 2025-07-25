@@ -5,6 +5,7 @@ import { Awareness } from 'y-protocols/awareness';
 import { BlockInfo, BulletBlockInfo, ImageBlockInfo, CodeBlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
+import { ConnectionStatus } from '../enums/ConnectionStatus';
 
 export interface YjsDocumentManagerOptions {
   documentId: string;
@@ -230,16 +231,16 @@ export class YjsDocumentManager {
   /**
    * Get connection status
    */
-  getConnectionStatus(): 'connected' | 'connecting' | 'disconnected' {
-    if (!this.wsProvider) return 'disconnected';
+  getConnectionStatus(): ConnectionStatus {
+    if (!this.wsProvider) return ConnectionStatus.DISCONNECTED;
     
     switch (this.wsProvider.wsconnected) {
       case true:
-        return 'connected';
+        return ConnectionStatus.CONNECTED;
       case false:
-        return this.wsProvider.wsconnecting ? 'connecting' : 'disconnected';
+        return this.wsProvider.wsconnecting ? ConnectionStatus.CONNECTING : ConnectionStatus.DISCONNECTED;
       default:
-        return 'disconnected';
+        return ConnectionStatus.DISCONNECTED;
     }
   }
 
