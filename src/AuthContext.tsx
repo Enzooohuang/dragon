@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthStatusType } from './enums/AuthStatusType';
 
 interface AuthContextType {
@@ -22,6 +23,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [status, setStatus] = useState<AuthStatusType>(AuthStatusType.CHECKING);
   const [user, setUser] = useState<any | null>(null);
+  const navigate = useNavigate();
 
   const checkAuth = async () => {
     setStatus(AuthStatusType.CHECKING);
@@ -115,6 +117,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // check cache
     checkAuth();
   }, []);
+
+  // Handle post-login redirects
+  useEffect(() => {
+    if (status === AuthStatusType.AUTHENTICATED && user) {
+      const redirectTo = localStorage.getItem('postLoginRedirect');
+      if (redirectTo) {
+        localStorage.removeItem('postLoginRedirect');
+        navigate(redirectTo);
+      }
+    }
+  }, [status, user, navigate]);
 
   return (
     <AuthContext.Provider

@@ -23,6 +23,7 @@ import { ContextSourceType } from '../enums/ContextSourceType';
 import { CustomElement } from '../types/slate';
 import { useAuth } from '../AuthContext';
 import CollaborationStatus from './CollaborationStatus';
+import UnauthorizedAccess from './UnauthorizedAccess';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -75,6 +76,11 @@ function Workspace(): JSX.Element {
     'connected' | 'connecting' | 'disconnected'
   >('disconnected');
   const [isLoadingDocument, setIsLoadingDocument] = useState<boolean>(false);
+  const [accessDenied, setAccessDenied] = useState<{
+    show: boolean;
+    reason: 'not-signed-in' | 'no-permission';
+    documentTitle?: string;
+  }>({ show: false, reason: 'not-signed-in' });
 
   useScrollable(workspaceRef);
 
@@ -85,9 +91,20 @@ function Workspace(): JSX.Element {
       try {
         // Check if we have a document ID from FileDashboard, URL hash, or state
         const hashDocId = window.location.hash.slice(1); // Remove # from hash
-        const docId = location.state?.documentId || location.state?.fileId || hashDocId;
+        const docId =
+          location.state?.documentId || location.state?.fileId || hashDocId;
 
         if (docId) {
+          // If accessing document via URL hash and not authenticated, show sign-in prompt
+          if (hashDocId && !user) {
+            setAccessDenied({
+              show: true,
+              reason: 'not-signed-in',
+              documentTitle: 'this document'
+            });
+            return;
+          }
+          
           // Load existing document from backend
           const response = await fetch(
             `http://127.0.0.1:8000/api/documents/${docId}/`,
@@ -100,10 +117,24 @@ function Workspace(): JSX.Element {
             const docInfo = await response.json();
             setDocumentInfo(docInfo);
             setDocumentId(docInfo.document_id); // Use Yjs document ID for collaboration
+            
+            // Check document permissions
+            if (docInfo.owner && user && docInfo.owner !== user.id) {
+              setAccessDenied({
+                show: true,
+                reason: 'no-permission',
+                documentTitle: docInfo.title || 'this document'
+              });
+              return;
+            }
 
             // Update URL hash if not already present
             if (window.location.hash.slice(1) !== docInfo.document_id) {
-              window.history.replaceState(null, '', `${window.location.pathname}#${docInfo.document_id}`);
+              window.history.replaceState(
+                null,
+                '',
+                `${window.location.pathname}#${docInfo.document_id}`,
+              );
             }
 
             // Document loaded successfully
@@ -121,6 +152,17 @@ function Workspace(): JSX.Element {
                 input: sourceBlocks,
               }));
             }
+          } else if (response.status === 401 || response.status === 403) {
+            // Unauthorized or forbidden - user needs to sign in or lacks permission
+            const errorData = await response.json().catch(() => ({}));
+            const documentTitle = errorData.title || 'this document';
+            
+            setAccessDenied({
+              show: true,
+              reason: !user ? 'not-signed-in' : 'no-permission',
+              documentTitle
+            });
+            return;
           } else {
             console.warn('Failed to load document:', response.statusText);
             // Failed to load document, fallback to legacy PDF processing
@@ -222,7 +264,7 @@ function Workspace(): JSX.Element {
 
     // Listen for hash changes
     window.addEventListener('hashchange', handleHashChange);
-    
+
     return () => {
       window.removeEventListener('hashchange', handleHashChange);
     };
@@ -301,7 +343,6 @@ function Workspace(): JSX.Element {
     // tempDiv.innerHTML = html;
     // tempDiv.style.padding = '20px';
     // document.body.appendChild(tempDiv);
-
     // const opt: Html2PdfOptions = {
     //   margin: 0.5,
     //   filename: `${rightBlocks[0].block.children[0].text}.pdf`,
@@ -321,7 +362,6 @@ function Workspace(): JSX.Element {
     //     orientation: 'portrait' as 'portrait' | 'landscape',
     //   },
     // };
-
     // try {
     //   await html2pdf().set(opt).from(tempDiv).save();
     // } catch (error) {
@@ -357,6 +397,16 @@ function Workspace(): JSX.Element {
       setPendingAIComposerContext({ blocks, source });
     }
   };
+
+  // Show unauthorized access page if access is denied
+  if (accessDenied.show) {
+    return (
+      <UnauthorizedAccess 
+        reason={accessDenied.reason} 
+        documentTitle={accessDenied.documentTitle} 
+      />
+    );
+  }
 
   return (
     <div className="App" ref={workspaceRef}>
@@ -486,7 +536,6 @@ function Workspace(): JSX.Element {
             style={{ cursor: 'pointer' }}
           />
           <div className="file-name">
-            COMP445 /{' '}
             {rightBlocks &&
             rightBlocks.length > 0 &&
             rightBlocks[0] &&
@@ -495,7 +544,9 @@ function Workspace(): JSX.Element {
             rightBlocks[0].block.children &&
             rightBlocks[0].block.children[0] &&
             rightBlocks[0].block.children[0].text !== ''
-              ? rightBlocks[0].block.children[0].text.substring(0, 20)
+              ? rightBlocks[0].block.children[0].text.length > 20
+                ? rightBlocks[0].block.children[0].text.substring(0, 20) + '...'
+                : rightBlocks[0].block.children[0].text
               : 'Untitled Document'}
           </div>
           <CollaborationStatus

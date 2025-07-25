@@ -149,6 +149,13 @@ function TargetEditor({
     };
   }, [enableCollaboration, documentId, yjsDocument]);
 
+  // Sync Yjs blocks back to parent component for title display and other local state
+  useEffect(() => {
+    if (enableCollaboration && documentId && currentBlocks.length > 0) {
+      onUpdateBlocks(currentBlocks);
+    }
+  }, [currentBlocks, enableCollaboration, documentId, onUpdateBlocks]);
+
   const isOverWhiteSpace = (
     event: React.DragEvent<HTMLDivElement>,
   ): boolean => {

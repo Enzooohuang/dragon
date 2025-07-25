@@ -1,19 +1,31 @@
 import React, { useState } from 'react';
 import { useAuth } from '../AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import logo from '../assets/logo.svg';
 
 const LoginPage = () => {
   const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  const handleGoogleLogin = async () => {
+    // Store redirect URL in localStorage for Google OAuth flow
+    const redirectTo = searchParams.get('redirect');
+    if (redirectTo) {
+      localStorage.setItem('postLoginRedirect', redirectTo);
+    }
+    await loginWithGoogle();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await login({ email, password });
-      navigate('/');
+      // Check for redirect parameter
+      const redirectTo = searchParams.get('redirect');
+      navigate(redirectTo || '/');
     } catch {
       alert('Login failed');
     }
@@ -65,7 +77,7 @@ const LoginPage = () => {
           
           <button
             type="button"
-            onClick={loginWithGoogle}
+            onClick={handleGoogleLogin}
             className="w-full bg-white hover:bg-gray-50 text-gray-900 py-3 px-4 rounded-lg font-semibold transition mb-4 shadow-md border border-gray-300 flex items-center justify-center gap-3"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">

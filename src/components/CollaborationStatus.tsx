@@ -29,7 +29,7 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
   const getStatusText = () => {
     switch (connectionStatus) {
       case 'connected':
-        return '';
+        return 'Connected';
       case 'connecting':
         return 'Connecting...';
       case 'disconnected':
@@ -71,7 +71,7 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white shadow-sm border border-gray-200">
+    <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white shadow-sm border border-gray-200 ml-2">
       <div
         className={`w-3 h-3 rounded-full flex items-center justify-center ${getStatusColor()}`}
       >
