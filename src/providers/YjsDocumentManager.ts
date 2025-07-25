@@ -118,7 +118,7 @@ export class YjsDocumentManager {
       // Use our safe WebSocket polyfill that intercepts messages
       WebSocketPolyfill: SafeWebSocket as any,
       // Django Channels will handle authentication via session cookies
-      disableBc: true, // Disable broadcast channel to avoid conflicts
+      disableBc: false, // Enable broadcast channel for instant tab synchronization
       // Use our safe awareness wrapper that prevents crashes from corrupted data
       awareness: safeAwareness,
     });
