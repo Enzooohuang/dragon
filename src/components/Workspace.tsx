@@ -553,13 +553,13 @@ function Workspace(): JSX.Element {
             connectionStatus={collaborationStatus}
             isCollaborationEnabled={!!documentId && !!user}
           />
-          <div className="header-actions">
+          <div className="ml-auto flex items-center gap-2">
             <div className="relative" ref={exportDropdownRef}>
               <button
-                className="header-action-button"
+                className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100"
                 onClick={() => setShowExportDropdown(!showExportDropdown)}
               >
-                <img src={exportIcon} alt="Export" className="header-icon" />
+                <img src={exportIcon} alt="Export" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
               </button>
               {showExportDropdown && (
                 <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50">
@@ -580,15 +580,15 @@ function Workspace(): JSX.Element {
                 </div>
               )}
             </div>
-            <button className="header-action-button">
-              <img src={shareIcon} alt="Share" className="header-icon" />
+            <button className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100">
+              <img src={shareIcon} alt="Share" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
             </button>
-            <button className="header-action-button">
-              <img src={moreIcon} alt="More" className="header-icon" />
+            <button className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100">
+              <img src={moreIcon} alt="More" className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
             </button>
             {user && (
               <button
-                className="header-action-button"
+                className="w-8 h-8 p-2 bg-transparent border-none rounded cursor-pointer flex items-center justify-center hover:bg-gray-100 text-sm"
                 onClick={handleLogout}
                 title={`Logout ${user.username || user.email}`}
               >
