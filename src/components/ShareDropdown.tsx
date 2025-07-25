@@ -64,7 +64,7 @@ function ShareDropdown({ isOpen, onClose, documentId, documentTitle }: ShareDrop
       });
 
       if (response.ok) {
-        const result = await response.json();
+        await response.json();
         setEmail('');
         setMessage('');
         setError('');
