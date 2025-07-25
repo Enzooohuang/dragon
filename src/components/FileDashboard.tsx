@@ -21,9 +21,9 @@ const FileDashboard: React.FC = () => {
     const loadDocuments = async () => {
       try {
         const response = await fetch('http://127.0.0.1:8000/api/documents/', {
-          credentials: 'include'
+          credentials: 'include',
         });
-        
+
         if (response.ok) {
           const docs = await response.json();
           setDocuments(docs);
@@ -42,13 +42,13 @@ const FileDashboard: React.FC = () => {
             source_filename: null,
             updated_at: new Date().toISOString(),
             is_owner: true,
-          }
+          },
         ]);
       } finally {
         setIsLoading(false);
       }
     };
-    
+
     loadDocuments();
   }, []);
 
@@ -56,18 +56,52 @@ const FileDashboard: React.FC = () => {
     navigate(`/workspace#${documentId}`, { state: { documentId } });
   };
 
+  const handleDocumentDelete = async (documentId: string) => {
+    if (
+      !window.confirm(
+        'Are you sure you want to delete this document? This action cannot be undone.',
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/documents/${documentId}/delete/`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        },
+      );
+
+      if (response.ok) {
+        setDocuments(documents.filter((doc) => doc.id !== documentId));
+      } else {
+        setError('Failed to delete document');
+      }
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      setError('Error deleting document');
+    }
+  };
+
   const handleCreateNew = async () => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/documents/create/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ title: 'Untitled Document' })
-      });
-      
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/documents/create/',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ title: 'Untitled Document' }),
+        },
+      );
+
       if (response.ok) {
         const newDoc = await response.json();
-        navigate(`/workspace#${newDoc.document_id}`, { state: { documentId: newDoc.document_id } });
+        navigate(`/workspace#${newDoc.document_id}`, {
+          state: { documentId: newDoc.document_id },
+        });
       } else {
         // Fallback to local creation
         navigate('/workspace');
@@ -83,7 +117,7 @@ const FileDashboard: React.FC = () => {
       // Step 1: Process PDF using your existing logic (you'll need to implement this)
       setError('Processing PDF...');
       const blockInfoArray = await processPDFToBlockInfo(file); // Your existing PDF processing
-      
+
       // Step 2: Store processed blocks in backend
       const response = await fetch('http://127.0.0.1:8000/api/store-blocks/', {
         method: 'POST',
@@ -92,20 +126,22 @@ const FileDashboard: React.FC = () => {
         body: JSON.stringify({
           blocks: blockInfoArray,
           filename: file.name,
-          title: file.name.replace('.pdf', '')
-        })
+          title: file.name.replace('.pdf', ''),
+        }),
       });
-      
+
       if (response.ok) {
         const newDoc = await response.json();
         // Refresh document list and navigate to new document
         const docs = await fetch('http://127.0.0.1:8000/api/documents/', {
-          credentials: 'include'
+          credentials: 'include',
         });
         if (docs.ok) {
           setDocuments(await docs.json());
         }
-        navigate(`/workspace#${newDoc.document_id}`, { state: { documentId: newDoc.document_id } });
+        navigate(`/workspace#${newDoc.document_id}`, {
+          state: { documentId: newDoc.document_id },
+        });
         setError(null);
       } else {
         setError('Failed to store processed PDF');
@@ -128,10 +164,12 @@ const FileDashboard: React.FC = () => {
     const date = new Date(dateString);
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffHours / 24);
-    
-    if (diffHours < 1) return 'Just now';
+
+    if (diffMinutes < 1) return 'Just now';
+    if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
     if (diffHours < 24) return `${diffHours} hours ago`;
     if (diffDays < 30) return `${diffDays} days ago`;
     return date.toLocaleDateString();
@@ -222,8 +260,18 @@ const FileDashboard: React.FC = () => {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
             <div className="flex flex-col items-center space-y-3 pointer-events-none">
-              <svg className="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              <svg
+                className="w-8 h-8 text-blue-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                />
               </svg>
               <span className="text-sm font-medium text-blue-600 group-hover:text-blue-800">
                 Upload PDF
@@ -256,12 +304,22 @@ const FileDashboard: React.FC = () => {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    // TODO: Handle delete
+                    handleDocumentDelete(doc.id);
                   }}
                   className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-50 text-red-500 hover:text-red-700"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
                   </svg>
                 </button>
               )}
@@ -272,12 +330,19 @@ const FileDashboard: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="font-medium text-gray-900 text-sm line-clamp-2 group-hover:text-black">
+                  <h3
+                    className="font-medium text-gray-900 text-sm group-hover:text-black overflow-hidden"
+                    style={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                    }}
+                  >
                     {doc.title}
                   </h3>
-                  <p className="text-xs text-blue-600">
+                  {/* <p className="text-xs text-blue-600">
                     {doc.has_source ? `📄 ${doc.source_filename}` : '📝 Text Document'}
-                  </p>
+                  </p> */}
                   <p className="text-xs text-gray-500">
                     Modified {formatDate(doc.updated_at)}
                   </p>

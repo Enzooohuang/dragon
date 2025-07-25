@@ -29,7 +29,7 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
   const getStatusText = () => {
     switch (connectionStatus) {
       case 'connected':
-        return 'Live collaboration';
+        return '';
       case 'connecting':
         return 'Connecting...';
       case 'disconnected':
@@ -43,8 +43,12 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
     switch (connectionStatus) {
       case 'connected':
         return (
-          <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M10 12L8 10l1.5-1.5L12 11l4-4L17.5 8.5 12 14z"/>
+          <svg
+            className="w-3 h-3 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path d="M10 12L8 10l1.5-1.5L12 11l4-4L17.5 8.5 12 14z" />
           </svg>
         );
       case 'connecting':
@@ -53,8 +57,12 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
         );
       case 'disconnected':
         return (
-          <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M10 8V6a2 2 0 10-4 0v2H4a2 2 0 00-2 2v6a2 2 0 002 2h12a2 2 0 002-2v-6a2 2 0 00-2-2h-2z"/>
+          <svg
+            className="w-3 h-3 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path d="M10 8V6a2 2 0 10-4 0v2H4a2 2 0 00-2 2v6a2 2 0 002 2h12a2 2 0 002-2v-6a2 2 0 00-2-2h-2z" />
           </svg>
         );
       default:
@@ -64,7 +72,9 @@ const CollaborationStatus: React.FC<CollaborationStatusProps> = ({
 
   return (
     <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white shadow-sm border border-gray-200">
-      <div className={`w-3 h-3 rounded-full flex items-center justify-center ${getStatusColor()}`}>
+      <div
+        className={`w-3 h-3 rounded-full flex items-center justify-center ${getStatusColor()}`}
+      >
         {getStatusIcon()}
       </div>
       <span className="text-xs text-gray-600 font-medium">

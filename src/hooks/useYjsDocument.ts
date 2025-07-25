@@ -22,6 +22,7 @@ export interface UseYjsDocumentReturn {
   error: string | null;
   yjsManager: YjsDocumentManager | null;
   isReadyForInitialization: () => boolean;
+  saveDocumentState: () => Promise<void>;
 }
 
 /**
@@ -142,6 +143,45 @@ export function useYjsDocument(
       : blocks.length === 0;
   }, [blocks.length]);
 
+  // Function to save document state immediately
+  const saveDocumentState = useCallback(async () => {
+    if (!yjsManagerRef.current || !documentId) return;
+
+    try {
+      const { stateVector, updateData } =
+        yjsManagerRef.current.getDocumentState();
+
+      // Validate data before encoding
+      if (stateVector.length > 1000000 || updateData.length > 1000000) {
+        throw new Error('Document state too large to save');
+      }
+
+      // Convert Uint8Array to base64 using Array.from to avoid spread operator issues
+      const stateVectorBase64 = btoa(
+        String.fromCharCode.apply(null, Array.from(stateVector)),
+      );
+      const updateDataBase64 = btoa(
+        String.fromCharCode.apply(null, Array.from(updateData)),
+      );
+
+      await fetch(
+        `http://127.0.0.1:8000/api/documents/${documentId}/save-state/`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            state_vector: stateVectorBase64,
+            update_data: updateDataBase64,
+          }),
+        },
+      );
+    } catch (error) {
+      console.error('YJS: Failed to save document state:', error);
+      throw error; // Re-throw for caller to handle
+    }
+  }, [documentId]);
+
   // Load initial state and set up periodic saves
   useEffect(() => {
     if (!autoConnect || !documentId || !yjsManagerRef.current) return;
@@ -162,23 +202,39 @@ export function useYjsDocument(
           // Apply initial state if it exists and is not corrupted
           if (data.state_vector && data.update_data && yjsManagerRef.current) {
             // Skip if we know the data is likely corrupted (empty or just whitespace base64)
-            if (data.state_vector.trim() === '' || data.update_data.trim() === '' ||
-                data.state_vector === 'AA==' || data.update_data === 'AA==') {
-              console.log('Skipping empty/default state data');
+            if (
+              data.state_vector.trim() === '' ||
+              data.update_data.trim() === '' ||
+              data.state_vector === 'AA==' ||
+              data.update_data === 'AA==' ||
+              !isValidBase64(data.state_vector) ||
+              !isValidBase64(data.update_data)
+            ) {
+              // Clear corrupted state from backend to prevent future loading issues
+              fetch(
+                `http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`,
+                {
+                  method: 'POST',
+                  credentials: 'include',
+                },
+              ).catch((clearError) => {
+                console.warn('YJS: Failed to clear corrupted state from backend:', clearError);
+              });
               return;
             }
             try {
-              // Validate base64 strings before decoding
-              if (typeof data.state_vector !== 'string' || typeof data.update_data !== 'string') {
-                throw new Error('Invalid base64 data format');
-              }
-
               // More robust base64 decoding with error handling
               let stateVector: Uint8Array;
               let updateData: Uint8Array;
 
               try {
                 const stateVectorStr = atob(data.state_vector);
+                
+                // Check for suspicious length before creating Uint8Array
+                if (stateVectorStr.length > 1000000) {
+                  throw new Error(`State vector decoded length too large: ${stateVectorStr.length}`);
+                }
+                
                 stateVector = new Uint8Array(stateVectorStr.length);
                 for (let i = 0; i < stateVectorStr.length; i++) {
                   stateVector[i] = stateVectorStr.charCodeAt(i);
@@ -189,6 +245,12 @@ export function useYjsDocument(
 
               try {
                 const updateDataStr = atob(data.update_data);
+                
+                // Check for suspicious length before creating Uint8Array
+                if (updateDataStr.length > 10000000) { // 10MB limit
+                  throw new Error(`Update data decoded length too large: ${updateDataStr.length} - likely corrupted base64`);
+                }
+                
                 updateData = new Uint8Array(updateDataStr.length);
                 for (let i = 0; i < updateDataStr.length; i++) {
                   updateData[i] = updateDataStr.charCodeAt(i);
@@ -198,23 +260,58 @@ export function useYjsDocument(
               }
 
               // Validate array lengths are reasonable (prevent extremely large arrays)
-              if (stateVector.length > 1000000 || updateData.length > 1000000) {
-                throw new Error('Decoded data too large, possible corruption');
+              if (
+                stateVector.length > 1000000 ||
+                updateData.length > 1000000
+              ) {
+                throw new Error(
+                  'Decoded data too large, possible corruption',
+                );
+              }
+              
+              // Basic minimum size validation (but not too strict)
+              if (stateVector.length < 4) {
+                throw new Error(
+                  `State vector too small (${stateVector.length} bytes), likely corrupted`,
+                );
+              }
+              
+              if (updateData.length < 10) {
+                throw new Error(
+                  `Update data too small (${updateData.length} bytes), likely corrupted`,
+                );
+              }
+              // Check for all identical bytes (likely corruption)
+              const allSameState = stateVector.every(
+                (b) => b === stateVector[0],
+              );
+              const allSameUpdate = updateData.every(
+                (b) => b === updateData[0],
+              );
+              if (allSameState || allSameUpdate) {
+                throw new Error(
+                  'Decoded data is all identical bytes, likely corruption',
+                );
               }
 
               yjsManagerRef.current.loadInitialState(stateVector, updateData);
             } catch (error) {
-              console.error('Failed to decode initial state:', error);
-              setError(`Failed to load document state: ${error instanceof Error ? error.message : 'Unknown error'}`);
-              
+              console.error('YJS: Failed to decode initial state:', error);
+              setError(
+                `Failed to load document state: ${
+                  error instanceof Error ? error.message : 'Unknown error'
+                }`,
+              );
               // Clear corrupted state from backend to prevent future loading issues
-              fetch(`http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`, {
-                method: 'POST',
-                credentials: 'include',
-              }).catch(clearError => {
-                console.warn('Failed to clear corrupted state from backend:', clearError);
+              fetch(
+                `http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`,
+                {
+                  method: 'POST',
+                  credentials: 'include',
+                },
+              ).catch((clearError) => {
+                console.warn('YJS: Failed to clear corrupted state from backend:', clearError);
               });
-              
               // Clear the error after a delay to allow the user to continue
               setTimeout(() => {
                 setError(null);
@@ -223,7 +320,7 @@ export function useYjsDocument(
           }
         }
       } catch (error) {
-        console.error('Failed to load initial document state:', error);
+        console.error('YJS: Failed to load initial document state:', error);
       }
     };
 
@@ -231,42 +328,96 @@ export function useYjsDocument(
 
     // Set up periodic saving
     const saveInterval = setInterval(async () => {
-      if (!yjsManagerRef.current) return;
-
       try {
-        const { stateVector, updateData } =
-          yjsManagerRef.current.getDocumentState();
-
-        console.log('stateVector', stateVector);
-        console.log('updateData', updateData);
-
-        // Convert Uint8Array to base64 using Array.from to avoid spread operator issues
-        const stateVectorBase64 = btoa(
-          String.fromCharCode.apply(null, Array.from(stateVector)),
-        );
-        const updateDataBase64 = btoa(
-          String.fromCharCode.apply(null, Array.from(updateData)),
-        );
-
-        await fetch(
-          `http://127.0.0.1:8000/api/documents/${documentId}/save-state/`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              state_vector: stateVectorBase64,
-              update_data: updateDataBase64,
-            }),
-          },
-        );
+        await saveDocumentState();
       } catch (error) {
-        console.error('Failed to save document state:', error);
+        // Error already logged in saveDocumentState
       }
-    }, 10000); // Save every 30 seconds
+    }, 5000); // Save every 5 seconds
 
     return () => clearInterval(saveInterval);
-  }, [documentId, autoConnect]);
+  }, [documentId, autoConnect, saveDocumentState]);
+
+  // Save state on beforeunload and component unmount
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      // Use sendBeacon for reliable saving during navigation/close
+      if (yjsManagerRef.current && documentId) {
+        try {
+          const { stateVector, updateData } =
+            yjsManagerRef.current.getDocumentState();
+
+          const stateVectorBase64 = btoa(
+            String.fromCharCode.apply(null, Array.from(stateVector)),
+          );
+          const updateDataBase64 = btoa(
+            String.fromCharCode.apply(null, Array.from(updateData)),
+          );
+
+          const data = JSON.stringify({
+            state_vector: stateVectorBase64,
+            update_data: updateDataBase64,
+          });
+
+          // Use sendBeacon for reliable delivery during page unload
+          if (navigator.sendBeacon) {
+            const blob = new Blob([data], { type: 'application/json' });
+            navigator.sendBeacon(
+              `http://127.0.0.1:8000/api/documents/${documentId}/save-state/`,
+              blob,
+            );
+          } else {
+            // Fallback to synchronous save
+            saveDocumentState();
+          }
+        } catch (error) {
+          console.error('YJS: Failed to save on beforeunload:', error);
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && yjsManagerRef.current && documentId) {
+        // Save when page becomes hidden (user switches tabs/minimizes)
+        saveDocumentState().catch((error) => {
+          console.error('YJS: Failed to save on visibility change:', error);
+        });
+      }
+    };
+
+    // Add event listeners
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      // Save on component unmount
+      if (yjsManagerRef.current && documentId) {
+        saveDocumentState().catch((error) => {
+          console.error('YJS: Failed to save on unmount:', error);
+        });
+      }
+
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [saveDocumentState, documentId]);
+
+  // Utility: Validate base64 string
+  function isValidBase64(str: string): boolean {
+    if (typeof str !== 'string') return false;
+    // Remove whitespace and check length
+    const cleaned = str.replace(/\s/g, '');
+    if (cleaned.length === 0 || cleaned.length % 4 !== 0) return false;
+    // Only valid base64 chars
+    if (!/^([A-Za-z0-9+/=]+)$/.test(cleaned)) return false;
+    try {
+      // Try decoding, catch errors
+      atob(cleaned);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   return {
     blocks,
@@ -278,5 +429,6 @@ export function useYjsDocument(
     error,
     yjsManager: yjsManagerRef.current,
     isReadyForInitialization,
+    saveDocumentState,
   };
 }

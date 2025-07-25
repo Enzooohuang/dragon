@@ -106,7 +106,7 @@ function Workspace(): JSX.Element {
               window.history.replaceState(null, '', `${window.location.pathname}#${docInfo.document_id}`);
             }
 
-            console.log('Document info:', docInfo);
+            // Document loaded successfully
 
             // Load source content if available
             if (docInfo.source_content) {
@@ -122,8 +122,8 @@ function Workspace(): JSX.Element {
               }));
             }
           } else {
-            console.error('Failed to load document:', response.statusText);
-            // Fallback to legacy PDF processing
+            console.warn('Failed to load document:', response.statusText);
+            // Failed to load document, fallback to legacy PDF processing
             await handleLegacyPdfProcessing();
           }
         } else {
@@ -187,14 +187,14 @@ function Workspace(): JSX.Element {
               const newDoc = await response.json();
               setDocumentId(newDoc.document_id); // Use backend-generated Yjs document ID
             } else {
-              console.error('Failed to create document via backend');
-              // Fallback to local ID (but collaboration won't work)
+              console.warn('Failed to create document via backend');
+              // Failed to create document via backend, fallback to local ID
               const fallbackDocId = `local-${user.id}-${Date.now()}`;
               setDocumentId(fallbackDocId);
             }
           } catch (error) {
             console.error('Error creating document:', error);
-            // Fallback to local ID
+            // Error creating document, fallback to local ID
             const fallbackDocId = `local-${user.id}-${Date.now()}`;
             setDocumentId(fallbackDocId);
           }
@@ -293,7 +293,6 @@ function Workspace(): JSX.Element {
   };
 
   const handleExportPDF = async (): Promise<void> => {
-    console.log(status);
     // if (rightBlocks.length === 0) {
     //   setShowExportDropdown(false);
     //   return;

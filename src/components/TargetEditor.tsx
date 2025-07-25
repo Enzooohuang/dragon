@@ -137,6 +137,18 @@ function TargetEditor({
     }
   }, [sourceHash, yjsDocument.yjsManager, enableCollaboration]);
 
+  // Save state when component unmounts (navigation away)
+  useEffect(() => {
+    return () => {
+      if (enableCollaboration && documentId && yjsDocument.saveDocumentState) {
+        // Save immediately when component unmounts
+        yjsDocument.saveDocumentState().catch(error => {
+          console.error('Failed to save document state on TargetEditor unmount:', error);
+        });
+      }
+    };
+  }, [enableCollaboration, documentId, yjsDocument]);
+
   const isOverWhiteSpace = (
     event: React.DragEvent<HTMLDivElement>,
   ): boolean => {

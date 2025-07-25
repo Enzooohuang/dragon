@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { IndexeddbPersistence } from 'y-indexeddb';
+import { Awareness } from 'y-protocols/awareness';
 import { BlockInfo, BulletBlockInfo, ImageBlockInfo, CodeBlockInfo } from '../classes/BlockInfo';
 import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
@@ -35,54 +36,105 @@ export class YjsDocumentManager {
     this.yMetadata = this.ydoc.getMap('metadata');
     this.onBlocksChange = onBlocksChange;
 
+    // Create a safe awareness instance - we'll intercept messages at the WebSocket level
+    const safeAwareness = new Awareness(this.ydoc);
+
     // Setup WebSocket provider for real-time collaboration
     // For Django Channels, we need to construct the full WebSocket URL
     const fullWebSocketUrl = websocketUrl.endsWith('/') 
       ? `${websocketUrl}${documentId}/`
       : `${websocketUrl}/${documentId}/`;
     
-    // Create WebSocket provider with authentication
+    // Create a WebSocket polyfill that intercepts messages BEFORE y-websocket processes them
+    class SafeWebSocket extends WebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        
+        // Store the original onmessage setter
+        let originalOnMessage: ((this: WebSocket, ev: MessageEvent) => any) | null = null;
+        
+        // Override the onmessage property setter to intercept
+        Object.defineProperty(this, 'onmessage', {
+          get: () => originalOnMessage,
+          set: (handler: ((this: WebSocket, ev: MessageEvent) => any) | null) => {
+            if (handler) {
+              // Wrap the handler with our safety check
+              originalOnMessage = (event: MessageEvent) => {
+                try {
+                  // Parse the message to check if it's an awareness update
+                  if (event.data instanceof ArrayBuffer) {
+                    const data = new Uint8Array(event.data);
+                    
+                    // Check message type (first byte)
+                    if (data.length > 0 && data[0] === 1) { // messageAwareness = 1
+                      // Validate awareness message size
+                      if (data.length > 100000) { // 100KB limit
+                        return; // Block the message
+                      }
+                      
+                      // Check for corrupted patterns in awareness data payload
+                      if (data.length > 10) {
+                        // Skip message type and length encoding to get to actual data
+                        let payloadStart = 1;
+                        
+                        // The payload might have variable-length encoding, so check more carefully
+                        const sample = data.slice(payloadStart, Math.min(payloadStart + 100, data.length));
+                        
+                        // Look for suspicious patterns that indicate corruption
+                        const suspiciousPatterns = [
+                          // All zeros
+                          sample.every(b => b === 0),
+                          // All 255s
+                          sample.every(b => b === 255),
+                          // Repeating pattern
+                          sample.length > 20 && sample.slice(0, 10).every((b, i) => b === sample[i % 10])
+                        ];
+                        
+                        if (suspiciousPatterns.some(pattern => pattern)) {
+                          return; // Block the message
+                        }
+                      }
+                    }
+                  }
+                  
+                  // If we get here, the message is safe to process
+                  handler.call(this, event);
+                } catch (error) {
+                  console.error('YJS: Error intercepting WebSocket message:', error);
+                  // Don't process the message if we can't parse it safely
+                }
+              };
+            } else {
+              originalOnMessage = null;
+            }
+          },
+          configurable: true
+        });
+      }
+    }
+
+    // Create WebSocket provider with our safe WebSocket polyfill
     this.wsProvider = new WebsocketProvider(fullWebSocketUrl, documentId, this.ydoc, {
-      // Add any WebSocket options here
-      WebSocketPolyfill: WebSocket,
+      // Use our safe WebSocket polyfill that intercepts messages
+      WebSocketPolyfill: SafeWebSocket as any,
       // Django Channels will handle authentication via session cookies
       disableBc: true, // Disable broadcast channel to avoid conflicts
+      // Use our safe awareness wrapper that prevents crashes from corrupted data
+      awareness: safeAwareness,
     });
 
-    // Add connection event listeners for better debugging
+    // Add connection event listeners
     this.wsProvider.on('status', (event: any) => {
-      console.log(`Yjs WebSocket status for ${documentId}:`, event.status);
+      // Connection status updates handled silently
     });
 
     this.wsProvider.on('connection-error', (event: any) => {
-      console.error(`Yjs WebSocket connection error for ${documentId}:`, event);
+      console.error(`YJS WebSocket connection error for ${documentId}:`, event);
     });
 
     this.wsProvider.on('connection-close', (event: any) => {
-      console.warn(`Yjs WebSocket connection closed for ${documentId}:`, event);
+      console.warn(`YJS WebSocket connection closed for ${documentId}:`, event);
     });
-
-    // Handle WebSocket errors that might cause "Unable to compute message"
-    // Wait for WebSocket connection to be established
-    setTimeout(() => {
-      if (this.wsProvider?.ws) {
-        this.wsProvider.ws.addEventListener('error', (event: any) => {
-          console.error(`Raw WebSocket error for ${documentId}:`, event);
-        });
-
-        this.wsProvider.ws.addEventListener('message', (event: any) => {
-          try {
-            console.log(`Raw WebSocket message for ${documentId}:`, {
-              data: event.data,
-              type: typeof event.data,
-              length: event.data?.length || 0
-            });
-          } catch (error) {
-            console.error(`Error processing WebSocket message for ${documentId}:`, error);
-          }
-        });
-      }
-    }, 100);
 
     // Setup IndexedDB for offline persistence
     if (enableOfflineStorage) {
@@ -213,19 +265,17 @@ export class YjsDocumentManager {
     try {
       // Validate input data
       if (!updateData || updateData.length === 0) {
-        console.warn('Empty or invalid update data, skipping state application');
         return;
       }
 
       // Additional validation for reasonable data size
       if (updateData.length > 1000000) {
-        throw new Error('Update data too large, possible corruption');
+        throw new Error(`Update data too large: ${updateData.length} bytes, possible corruption`);
       }
 
       // Validate that the data looks like valid Yjs update data
       // Yjs updates need to be at least 20-30 bytes for meaningful content
       if (updateData.length < 20) {
-        console.warn(`Update data too short to be valid Yjs data (${updateData.length} bytes), skipping`);
         return;
       }
 
@@ -233,24 +283,17 @@ export class YjsDocumentManager {
       const firstByte = updateData[0];
       const isAllSame = updateData.every(byte => byte === firstByte);
       if (isAllSame) {
-        console.warn('Update data appears corrupted (all bytes identical), skipping');
         return;
       }
 
-      // Log data for debugging
-      console.log('Attempting to apply Yjs update, length:', updateData.length);
-      console.log('First few bytes:', Array.from(updateData.slice(0, Math.min(10, updateData.length))));
-
-      // Try to apply the update with additional error context
-      Y.applyUpdate(this.ydoc, updateData);
-      console.log('Applied initial Yjs state successfully');
+      // Try to apply the update
+      try {
+        Y.applyUpdate(this.ydoc, updateData);
+      } catch (yjsError) {
+        throw yjsError; // Re-throw to be caught by outer catch
+      }
     } catch (error) {
-      console.error('Failed to apply initial Yjs state:', error);
-      console.error('Update data that caused error:', {
-        length: updateData?.length,
-        firstBytes: updateData ? Array.from(updateData.slice(0, 10)) : 'null',
-        lastBytes: updateData && updateData.length > 10 ? Array.from(updateData.slice(-5)) : 'none'
-      });
+      console.error('YJS: Failed to apply initial Yjs state:', error);
       
       // Clear any corrupted state and start fresh
       this.ydoc.destroy();
@@ -258,7 +301,7 @@ export class YjsDocumentManager {
       this.yBlocks = this.ydoc.getArray('blocks');
       this.yMetadata = this.ydoc.getMap('metadata');
       
-      console.warn('Document reset due to corrupted state, starting with empty document');
+      console.warn('YJS: Document reset due to corrupted state, starting with empty document');
       
       // Don't rethrow the error to prevent breaking the entire document loading
       // Instead, the document will start with empty state
@@ -269,9 +312,12 @@ export class YjsDocumentManager {
    * Get current document state for saving
    */
   getDocumentState(): { stateVector: Uint8Array; updateData: Uint8Array } {
+    const stateVector = Y.encodeStateVector(this.ydoc);
+    const updateData = Y.encodeStateAsUpdate(this.ydoc);
+    
     return {
-      stateVector: Y.encodeStateVector(this.ydoc),
-      updateData: Y.encodeStateAsUpdate(this.ydoc)
+      stateVector,
+      updateData
     };
   }
 
@@ -331,7 +377,6 @@ export class YjsDocumentManager {
 
         // Validate required fields
         if (!blockData.type || !blockData.id) {
-          console.warn('Invalid block data:', blockData);
           // Return a default block instead of null
           return new BlockInfo({
             filename: '',
