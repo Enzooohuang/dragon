@@ -50,49 +50,9 @@ const UnauthenticatedView: React.FC = () => {
         <p className="text-gray-700 mb-8">
           A No-code Authoring Tool for Human-AI Coworking
         </p>
-
-        <div className="flex gap-4 flex-wrap">
-          <div>
-            <input
-              type="file"
-              accept=".pdf"
-              onChange={handleFileUpload}
-              className="hidden"
-              id="pdf-upload"
-            />
-            <label
-              htmlFor="pdf-upload"
-              className={`
-                px-8 py-4 text-lg font-medium text-white
-                bg-black rounded-lg cursor-pointer
-                transition-all duration-200 ease-in-out
-                shadow-md hover:bg-gray-800 hover:-translate-y-0.5
-                hover:shadow-lg inline-block
-                ${
-                  isUploading
-                    ? 'bg-gray-400 cursor-not-allowed transform-none'
-                    : ''
-                }
-              `}
-            >
-              {isUploading ? 'Uploading...' : 'Upload PDF'}
-            </label>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/workspace')}
-            className="
-              px-8 py-4 text-lg font-medium text-white
-              bg-black rounded-lg cursor-pointer
-              transition-all duration-200 ease-in-out
-              shadow-md hover:bg-gray-800 hover:-translate-y-0.5
-              hover:shadow-lg
-            "
-          >
-            Go to Workspace
-          </button>
-        </div>
+        <p className="text-gray-600 text-lg leading-relaxed mb-8 max-w-2xl">
+          Log in or sign up to unlock the full power of DragOn!
+        </p>
       </section>
     </main>
   );

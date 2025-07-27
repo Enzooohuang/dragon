@@ -143,3 +143,7 @@ Document titles use first TITLE block from source content:
 ## Development Guidelines
 
 - Always use Tailwind CSS
+
+## Known Issues
+
+- Cross-browser sessions don't work (WebSocket keeps getting destroyed by HMR)
