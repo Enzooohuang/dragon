@@ -15,6 +15,9 @@ export const WS_BASE_URL =
 export const YJS_WS_BASE_URL =
   process.env.REACT_APP_YJS_WS_BASE_URL ?? `${normalizeBaseUrl(WS_BASE_URL)}/ws/yjs`;
 
+export const YJS_SAFE_WS_ENABLED =
+  (process.env.REACT_APP_YJS_SAFE_WS ?? '1') !== '0';
+
 export const apiUrl = (path: string): string => joinUrl(API_BASE_URL, path);
 
 export const wsUrl = (path: string): string => {

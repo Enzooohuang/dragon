@@ -6,7 +6,7 @@ import { BlockInfo, BulletBlockInfo, ImageBlockInfo, CodeBlockInfo } from '../cl
 import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
 import { ConnectionStatus } from '../enums/ConnectionStatus';
-import { YJS_WS_BASE_URL } from '../config';
+import { YJS_WS_BASE_URL, YJS_SAFE_WS_ENABLED } from '../config';
 
 export interface YjsDocumentManagerOptions {
   documentId: string;
@@ -51,6 +51,7 @@ export class YjsDocumentManager {
     class SafeWebSocket extends WebSocket {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols);
+        this.binaryType = 'arraybuffer';
         
         // Store the original onmessage setter
         let originalOnMessage: ((this: WebSocket, ev: MessageEvent) => any) | null = null;
@@ -63,14 +64,13 @@ export class YjsDocumentManager {
               // Wrap the handler with our safety check
               originalOnMessage = (event: MessageEvent) => {
                 try {
-                  // Parse the message to check if it's an awareness update
-                  if (event.data instanceof ArrayBuffer) {
-                    const data = new Uint8Array(event.data);
-                    
-                    // Check message type (first byte)
+                  const handleArrayBuffer = (buffer: ArrayBuffer) => {
+                    const data = new Uint8Array(buffer);
+                    // Only filter awareness messages; never block sync/update messages.
                     if (data.length > 0 && data[0] === 1) { // messageAwareness = 1
                       // Validate awareness message size
                       if (data.length > 100000) { // 100KB limit
+                        console.warn('YJS: Blocked large awareness message', data.length);
                         return; // Block the message
                       }
                       
@@ -93,13 +93,28 @@ export class YjsDocumentManager {
                         ];
                         
                         if (suspiciousPatterns.some(pattern => pattern)) {
+                          console.warn('YJS: Blocked suspicious awareness message', data.length);
                           return; // Block the message
                         }
                       }
                     }
+                    handler.call(this, new MessageEvent('message', { data: buffer }));
+                  };
+
+                  // Parse the message to check if it's an awareness update
+                  if (event.data instanceof ArrayBuffer) {
+                    handleArrayBuffer(event.data);
+                    return;
                   }
-                  
-                  // If we get here, the message is safe to process
+                  if (event.data instanceof Blob) {
+                    event.data.arrayBuffer().then((buffer) => {
+                      handleArrayBuffer(buffer);
+                    }).catch(() => {
+                      // Fall back to original handler if conversion fails
+                      handler.call(this, event);
+                    });
+                    return;
+                  }
                   handler.call(this, event);
                 } catch (error) {
                   console.error('YJS: Error intercepting WebSocket message:', error);
@@ -117,8 +132,8 @@ export class YjsDocumentManager {
 
     // Create WebSocket provider with our safe WebSocket polyfill
     this.wsProvider = new WebsocketProvider(fullWebSocketUrl, documentId, this.ydoc, {
-      // Use our safe WebSocket polyfill that intercepts messages
-      WebSocketPolyfill: SafeWebSocket as any,
+      // Use our safe WebSocket polyfill that intercepts messages (can be disabled)
+      WebSocketPolyfill: (YJS_SAFE_WS_ENABLED ? SafeWebSocket : WebSocket) as any,
       // Django Channels will handle authentication via session cookies
       disableBc: false, // Enable broadcast channel for instant tab synchronization
       // Use our safe awareness wrapper that prevents crashes from corrupted data
