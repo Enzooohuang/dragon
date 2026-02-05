@@ -158,13 +158,8 @@ export function useYjsDocument(
         throw new Error('Document state too large to save');
       }
 
-      // Convert Uint8Array to base64 using Array.from to avoid spread operator issues
-      const stateVectorBase64 = btoa(
-        String.fromCharCode.apply(null, Array.from(stateVector)),
-      );
-      const updateDataBase64 = btoa(
-        String.fromCharCode.apply(null, Array.from(updateData)),
-      );
+      const stateVectorBase64 = uint8ToBase64(stateVector);
+      const updateDataBase64 = uint8ToBase64(updateData);
 
       await fetch(apiUrl(`/api/documents/${documentId}/save-state/`), {
         method: 'POST',
@@ -287,7 +282,16 @@ export function useYjsDocument(
                 );
               }
 
-              yjsManagerRef.current.loadInitialState(stateVector, updateData);
+              const ok = yjsManagerRef.current.loadInitialState(stateVector, updateData);
+              if (!ok) {
+                // Clear corrupted state from backend to prevent future loading issues
+                fetch(apiUrl(`/api/documents/${documentId}/clear-state/`), {
+                  method: 'POST',
+                  credentials: 'include',
+                }).catch((clearError) => {
+                  console.warn('YJS: Failed to clear corrupted state from backend:', clearError);
+                });
+              }
             } catch (error) {
               console.error('YJS: Failed to decode initial state:', error);
               setError(
@@ -337,12 +341,8 @@ export function useYjsDocument(
           const { stateVector, updateData } =
             yjsManagerRef.current.getDocumentState();
 
-          const stateVectorBase64 = btoa(
-            String.fromCharCode.apply(null, Array.from(stateVector)),
-          );
-          const updateDataBase64 = btoa(
-            String.fromCharCode.apply(null, Array.from(updateData)),
-          );
+          const stateVectorBase64 = uint8ToBase64(stateVector);
+          const updateDataBase64 = uint8ToBase64(updateData);
 
           const data = JSON.stringify({
             state_vector: stateVectorBase64,
@@ -407,6 +407,16 @@ export function useYjsDocument(
     } catch {
       return false;
     }
+  }
+
+  function uint8ToBase64(data: Uint8Array): string {
+    const chunkSize = 0x8000; // 32KB to avoid call stack limits
+    let binary = '';
+    for (let i = 0; i < data.length; i += chunkSize) {
+      const chunk = data.subarray(i, i + chunkSize);
+      binary += String.fromCharCode.apply(null, Array.from(chunk));
+    }
+    return btoa(binary);
   }
 
   return {

@@ -278,11 +278,11 @@ export class YjsDocumentManager {
   /**
    * Load initial state from backend
    */
-  loadInitialState(stateVector: Uint8Array, updateData: Uint8Array): void {
+  loadInitialState(stateVector: Uint8Array, updateData: Uint8Array): boolean {
     try {
       // Validate input data
       if (!updateData || updateData.length === 0) {
-        return;
+        return true;
       }
 
       // Additional validation for reasonable data size
@@ -293,14 +293,14 @@ export class YjsDocumentManager {
       // Validate that the data looks like valid Yjs update data
       // Yjs updates need to be at least 20-30 bytes for meaningful content
       if (updateData.length < 20) {
-        return;
+        return true;
       }
 
       // Check if the data contains only zeros or repeated bytes (likely corrupted)
       const firstByte = updateData[0];
       const isAllSame = updateData.every(byte => byte === firstByte);
       if (isAllSame) {
-        return;
+        return true;
       }
 
       // Try to apply the update
@@ -309,6 +309,7 @@ export class YjsDocumentManager {
       } catch (yjsError) {
         throw yjsError; // Re-throw to be caught by outer catch
       }
+      return true;
     } catch (error) {
       console.error('YJS: Failed to apply initial Yjs state:', error);
       
@@ -322,6 +323,7 @@ export class YjsDocumentManager {
       
       // Don't rethrow the error to prevent breaking the entire document loading
       // Instead, the document will start with empty state
+      return false;
     }
   }
 
