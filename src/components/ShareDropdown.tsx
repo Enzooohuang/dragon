@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { PermissionType } from '../enums/PermissionType';
+import { apiUrl } from '../config';
 
 interface ShareDropdownProps {
   isOpen: boolean;
@@ -51,7 +52,7 @@ function ShareDropdown({ isOpen, onClose, documentId, documentTitle }: ShareDrop
     setError('');
 
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/documents/${documentId}/share/`, {
+      const response = await fetch(apiUrl(`/api/documents/${documentId}/share/`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

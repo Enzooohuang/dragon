@@ -28,6 +28,7 @@ import ShareDropdown from './ShareDropdown';
 import { ConnectionStatus } from '../enums/ConnectionStatus';
 import { UnauthorizedReasons } from '../enums/UnauthorizedReasons';
 import { AuthStatusType } from '../enums/AuthStatusType';
+import { apiUrl } from '../config';
 
 const BREAKPOINT_WIDTH = 1350;
 
@@ -118,7 +119,7 @@ function Workspace(): JSX.Element {
 
           // Load existing document from backend
           const response = await fetch(
-            `http://127.0.0.1:8000/api/documents/${docId}/`,
+            apiUrl(`/api/documents/${docId}/`),
             {
               credentials: 'include',
             },
@@ -229,7 +230,7 @@ function Workspace(): JSX.Element {
         if (user) {
           try {
             const response = await fetch(
-              'http://127.0.0.1:8000/api/documents/create/',
+              apiUrl('/api/documents/create/'),
               {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

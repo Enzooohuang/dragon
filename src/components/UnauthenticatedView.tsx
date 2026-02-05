@@ -2,6 +2,7 @@ import React, { useState, ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import uploadIcon from '../assets/uploadfile.svg';
+import { apiUrl } from '../config';
 
 interface PDFResponse {
   [key: string]: any;
@@ -23,7 +24,7 @@ const UnauthenticatedView: React.FC = () => {
 
       try {
         const response = await axios.post<PDFResponse>(
-          'http://127.0.0.1:8000/pdf-converter-api/convert-pdf-to-md/',
+          apiUrl('/pdf-converter-api/convert-pdf-to-md/'),
           formData,
           {
             headers: {

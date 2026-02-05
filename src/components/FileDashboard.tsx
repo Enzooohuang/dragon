@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PermissionType } from '../enums/PermissionType';
 import { DashboardTab } from '../enums/DashboardTab';
+import { apiUrl } from '../config';
 
 interface DocumentItem {
   id: string;
@@ -41,7 +42,7 @@ const FileDashboard: React.FC = () => {
   useEffect(() => {
     const loadDocuments = async () => {
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/documents/', {
+        const response = await fetch(apiUrl('/api/documents/'), {
           credentials: 'include',
         });
 
@@ -78,7 +79,7 @@ const FileDashboard: React.FC = () => {
     setIsLoadingShared(true);
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/api/documents/shared-with-me/',
+        apiUrl('/api/documents/shared-with-me/'),
         {
           credentials: 'include',
         },
@@ -120,7 +121,7 @@ const FileDashboard: React.FC = () => {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/documents/${documentId}/delete/`,
+        apiUrl(`/api/documents/${documentId}/delete/`),
         {
           method: 'DELETE',
           credentials: 'include',
@@ -141,7 +142,7 @@ const FileDashboard: React.FC = () => {
   const handleCreateNew = async () => {
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/api/documents/create/',
+        apiUrl('/api/documents/create/'),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -172,7 +173,7 @@ const FileDashboard: React.FC = () => {
       const blockInfoArray = await processPDFToBlockInfo(file); // Your existing PDF processing
 
       // Step 2: Store processed blocks in backend
-      const response = await fetch('http://127.0.0.1:8000/api/store-blocks/', {
+      const response = await fetch(apiUrl('/api/store-blocks/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -186,7 +187,7 @@ const FileDashboard: React.FC = () => {
       if (response.ok) {
         const newDoc = await response.json();
         // Refresh document list and navigate to new document
-        const docs = await fetch('http://127.0.0.1:8000/api/documents/', {
+        const docs = await fetch(apiUrl('/api/documents/'), {
           credentials: 'include',
         });
         if (docs.ok) {

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthStatusType } from './enums/AuthStatusType';
+import { apiUrl, API_BASE_URL } from './config';
 
 interface AuthContextType {
   status: AuthStatusType;
@@ -28,13 +29,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const checkAuth = async () => {
     setStatus(AuthStatusType.CHECKING);
     try {
-      const response = await fetch(
-        'http://127.0.0.1:8000/userauth-api/check-session/',
-        {
-          method: 'GET',
-          credentials: 'include',
-        },
-      );
+      const response = await fetch(apiUrl('/userauth-api/check-session/'), {
+        method: 'GET',
+        credentials: 'include',
+      });
       const data = await response.json();
       if (response.ok && data.authenticated) {
         setUser(data.user);
@@ -51,7 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const login = async (credentials: { email: string; password: string }) => {
     const response = await fetch(
-      'http://127.0.0.1:8000/userauth-api/email-login/',
+      apiUrl('/userauth-api/email-login/'),
       {
         method: 'POST',
         headers: {
@@ -72,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     password: string;
     username: string;
   }) => {
-    const response = await fetch('http://127.0.0.1:8000/userauth-api/signup/', {
+    const response = await fetch(apiUrl('/userauth-api/signup/'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -86,7 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const logout = async () => {
-    await fetch('http://127.0.0.1:8000/userauth-api/logout/', {
+    await fetch(apiUrl('/userauth-api/logout/'), {
       method: 'POST',
       credentials: 'include', // CRITICAL: Include cookies
     });
@@ -99,7 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       // Get Google auth URL
       const response = await fetch(
-        'http://127.0.0.1:8000/userauth-api/google-auth/',
+        apiUrl('/userauth-api/google-auth/'),
         {
           credentials: 'include', // Important for cookies
         },
@@ -107,7 +105,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const data = await response.json();
 
       // Redirect to Google OAuth
-      window.location.href = `http://127.0.0.1:8000${data.google_auth_url}`;
+      window.location.href = `${API_BASE_URL}${data.google_auth_url}`;
     } catch (error) {
       console.error('Google sign-in failed:', error);
     }

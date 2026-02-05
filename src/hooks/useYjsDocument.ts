@@ -5,6 +5,7 @@ import {
 } from '../providers/YjsDocumentManager';
 import { BlockInfo } from '../classes/BlockInfo';
 import { ConnectionStatus } from '../enums/ConnectionStatus';
+import { apiUrl, YJS_WS_BASE_URL } from '../config';
 
 export interface UseYjsDocumentOptions {
   documentId: string;
@@ -36,7 +37,7 @@ export function useYjsDocument(
 ): UseYjsDocumentReturn {
   const {
     documentId,
-    websocketUrl = 'ws://127.0.0.1:8000/ws/yjs/',
+    websocketUrl = `${YJS_WS_BASE_URL}/`,
     enableOfflineStorage = true,
     autoConnect = true,
   } = options;
@@ -165,18 +166,15 @@ export function useYjsDocument(
         String.fromCharCode.apply(null, Array.from(updateData)),
       );
 
-      await fetch(
-        `http://127.0.0.1:8000/api/documents/${documentId}/save-state/`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            state_vector: stateVectorBase64,
-            update_data: updateDataBase64,
-          }),
-        },
-      );
+      await fetch(apiUrl(`/api/documents/${documentId}/save-state/`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          state_vector: stateVectorBase64,
+          update_data: updateDataBase64,
+        }),
+      });
     } catch (error) {
       console.error('YJS: Failed to save document state:', error);
       throw error; // Re-throw for caller to handle
@@ -190,12 +188,9 @@ export function useYjsDocument(
     const initializeDocument = async () => {
       try {
         // Load initial document state
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/documents/${documentId}/state/`,
-          {
-            credentials: 'include',
-          },
-        );
+        const response = await fetch(apiUrl(`/api/documents/${documentId}/state/`), {
+          credentials: 'include',
+        });
 
         if (response.ok) {
           const data = await response.json();
@@ -212,13 +207,10 @@ export function useYjsDocument(
               !isValidBase64(data.update_data)
             ) {
               // Clear corrupted state from backend to prevent future loading issues
-              fetch(
-                `http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`,
-                {
-                  method: 'POST',
-                  credentials: 'include',
-                },
-              ).catch((clearError) => {
+              fetch(apiUrl(`/api/documents/${documentId}/clear-state/`), {
+                method: 'POST',
+                credentials: 'include',
+              }).catch((clearError) => {
                 console.warn('YJS: Failed to clear corrupted state from backend:', clearError);
               });
               return;
@@ -304,13 +296,10 @@ export function useYjsDocument(
                 }`,
               );
               // Clear corrupted state from backend to prevent future loading issues
-              fetch(
-                `http://127.0.0.1:8000/api/documents/${documentId}/clear-state/`,
-                {
-                  method: 'POST',
-                  credentials: 'include',
-                },
-              ).catch((clearError) => {
+              fetch(apiUrl(`/api/documents/${documentId}/clear-state/`), {
+                method: 'POST',
+                credentials: 'include',
+              }).catch((clearError) => {
                 console.warn('YJS: Failed to clear corrupted state from backend:', clearError);
               });
               // Clear the error after a delay to allow the user to continue
@@ -364,7 +353,7 @@ export function useYjsDocument(
           if (navigator.sendBeacon) {
             const blob = new Blob([data], { type: 'application/json' });
             navigator.sendBeacon(
-              `http://127.0.0.1:8000/api/documents/${documentId}/save-state/`,
+              apiUrl(`/api/documents/${documentId}/save-state/`),
               blob,
             );
           } else {

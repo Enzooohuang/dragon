@@ -6,6 +6,7 @@ import { BlockInfo, BulletBlockInfo, ImageBlockInfo, CodeBlockInfo } from '../cl
 import { BlockType } from '../enums/BlockType';
 import { StatusType } from '../enums/StatusType';
 import { ConnectionStatus } from '../enums/ConnectionStatus';
+import { YJS_WS_BASE_URL } from '../config';
 
 export interface YjsDocumentManagerOptions {
   documentId: string;
@@ -28,7 +29,7 @@ export class YjsDocumentManager {
     const {
       documentId,
       onBlocksChange,
-      websocketUrl = 'ws://127.0.0.1:8000/ws/yjs/',
+      websocketUrl = `${YJS_WS_BASE_URL}/`,
       enableOfflineStorage = true,
     } = options;
 

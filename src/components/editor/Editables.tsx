@@ -43,6 +43,7 @@ import { useEditorClick } from '../../hooks/useEditorClick';
 import { usePasteHandler } from '../../hooks/usePasteHandler';
 import isEqual from 'lodash/isEqual';
 import { AIToolType } from '../../enums/AIToolType';
+import { apiUrl } from '../../config';
 interface EditablesProps {
   blocks: BlockInfo[];
   editable: boolean;
@@ -102,7 +103,7 @@ export const Editables = ({
     if (!documentId || !titleText.trim()) return;
     
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/documents/${documentId}/update-title/`, {
+      const response = await fetch(apiUrl(`/api/documents/${documentId}/update-title/`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

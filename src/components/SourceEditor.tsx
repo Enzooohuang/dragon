@@ -7,6 +7,7 @@ import axios from 'axios';
 import { parseMarkdown } from '../utils/markdownParser';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
+import { apiUrl } from '../config';
 
 interface PDFResponse {
   [key: string]: any;
@@ -60,7 +61,7 @@ function SourceEditor({
 
       try {
         const response = await axios.post<PDFResponse>(
-          'http://127.0.0.1:8000/pdf-converter-api/convert-pdf-to-md/',
+          apiUrl('/pdf-converter-api/convert-pdf-to-md/'),
           formData,
           {
             headers: {

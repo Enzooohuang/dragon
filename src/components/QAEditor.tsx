@@ -14,6 +14,7 @@ import uploadIcon from '../assets/uploadfile.svg';
 import { AIToolType } from '../enums/AIToolType';
 import { ContextSourceType } from '../enums/ContextSourceType';
 import { BlockType } from '../enums/BlockType';
+import { apiUrl } from '../config';
 
 interface QAEditorProps {
   blocks: BlockInfo[];
@@ -164,7 +165,7 @@ function QAEditor({
     setIsLoading(true);
     try {
       const response = await axios.post(
-        'http://127.0.0.1:8000/api/get-chat-response/',
+        apiUrl('/api/get-chat-response/'),
         {
           message: messageData,
         },

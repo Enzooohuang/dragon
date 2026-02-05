@@ -14,6 +14,7 @@ import axios from 'axios';
 import ChatBar from './ChatBar';
 import { Editor, Transforms } from 'slate';
 import { ContextSourceType } from '../enums/ContextSourceType';
+import { apiUrl } from '../config';
 interface ChatBoxProps {
   targetEditorBlocks: BlockInfo[];
   selectedBlocks: CustomElement[];
@@ -255,7 +256,7 @@ function ChatBox({
 
     try {
       const response = await axios.post(
-        'http://127.0.0.1:8000/api/get-ai-response/',
+        apiUrl('/api/get-ai-response/'),
         {
           message: messageData,
         },
